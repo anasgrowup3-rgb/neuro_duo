@@ -171,6 +171,7 @@ function joinRoom(code){if(!API||!/^[A-Z0-9]{4,8}$/.test(code))return;if(NET)NET
  ws.onclose=()=>fail('Соединение закрыто');ws.onerror=()=>fail('Не удалось подключиться')}
 function lobby(){const n=NET;A.innerHTML=`<div class="top"><button class="back" onclick="go(home)">←</button><b>Комната ${n.code}</b></div><div class="glass">${n.peer?'Друг в комнате':'Ждём друга…'}<div class="m">Код: <b>${n.code}</b></div><button class="btn s" onclick="shareRoom()">Отправить приглашение</button></div>${n.peer?(n.me==0?`<div class="m" style="margin-top:14px">Выбери игру:</div>${cards()}`:'<div class="m" style="margin:16px 0;text-align:center">Хозяин выбирает игру…</div>'):''}`}
 function shareRoom(){const u=BOT_LINK?BOT_LINK+'?start=room_'+NET.code:location.href.split('?')[0]+'?room='+NET.code,l='https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent('Заходи играть в DUO! Код комнаты: '+NET.code);tg&&tg.openTelegramLink?tg.openTelegramLink(l):window.open(l,'_blank')}
+fetch(API+'/health').catch(()=>{});
 home();
 {const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',q=new URLSearchParams(location.search).get('room')||(sp.startsWith('r_')?sp.slice(2):'');if(q&&API)joinRoom(q.toUpperCase())}
 </script></body></html>
