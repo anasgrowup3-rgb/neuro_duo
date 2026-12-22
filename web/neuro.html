@@ -253,6 +253,7 @@ async function openDuel(id){if(!API)return shell('duels','<h2>Дуэль</h2>'+o
  CUR=d;const g=G.find(x=>x.id==d.game),me=d.creator==myId,mine=me?d.cs:d.os,th=me?d.os:d.cs,opp=me?d.oname:d.cname;
  shell('duels',`<div class="glass" style="text-align:center">${ic(g.ic,44)}<h2>${g.n}</h2><div class="m">${DN[d.diff]} · одинаковые задания у обоих</div><div class="row" style="justify-content:center;gap:28px;margin:14px 0"><div><div class="m">Ты</div><div class="big" style="font-size:40px;margin:0">${mine==null?'—':+mine}</div></div><div><div class="m">${opp?esc(opp):'Соперник'}</div><div class="big" style="font-size:40px;margin:0">${th==null?'—':+th}</div></div></div></div>${mine==null?'<button class="btn" onclick="startDuel()">Играть</button>':''}${th==null?'<button class="btn s" onclick="shareDuel()">Отправить вызов</button>':''}`)}
 
+fetch(API+'/health').catch(()=>{});
 home();
 {const sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,duel=new URLSearchParams(location.search).get('duel');if(sp&&sp.startsWith('d_'))openDuel(sp.slice(2));else if(duel)openDuel(duel)}
 </script></body></html>
