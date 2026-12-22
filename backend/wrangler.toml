@@ -3,12 +3,12 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://YOUR-FRONTEND-DOMAIN"
+ALLOWED_ORIGINS = "https://neuro-duo.pages.dev"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "neuro"
-database_id = "PUT_D1_ID_HERE"
+database_id = "de0682c4-b4dc-4989-94d5-16ba36959f09"
 migrations_dir = "migrations"
 # Секрет: BOT_TOKEN (wrangler secret put BOT_TOKEN или Settings → Variables в панели Cloudflare)
 # DEV=1 включает вход без Telegram. Только для локальных тестов, в продакшене НЕ ставить.
