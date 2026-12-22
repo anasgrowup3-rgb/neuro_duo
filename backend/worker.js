@@ -197,8 +197,8 @@ export default{async fetch(req,env){
 
 export class Room{
  constructor(state,env){
-  this.state=state;this.env=env;this.w=[null,null];this.players=[null,null];this.history=[];this.latest={};this.game=null;this.turn=1;this.started=false;
-  state.blockConcurrencyWhile(async()=>{this.players=await state.storage.get('players')||[null,null];this.history=await state.storage.get('history')||[];this.latest=await state.storage.get('latest')||{};this.game=await state.storage.get('game')||null;this.turn=await state.storage.get('turn')||1;this.started=!!(await state.storage.get('started'))});
+  this.state=state;this.env=env;this.w=[null,null];this.players=[null,null];this.history=[];this.latest={};this.startMessage=null;this.game=null;this.turn=1;this.started=false;
+  state.blockConcurrencyWhile(async()=>{this.players=await state.storage.get('players')||[null,null];this.history=await state.storage.get('history')||[];this.latest=await state.storage.get('latest')||{};this.startMessage=await state.storage.get('startMessage')||null;this.game=await state.storage.get('game')||null;this.turn=await state.storage.get('turn')||1;this.started=!!(await state.storage.get('started'))});
  }
  async fetch(req){
   if(req.headers.get('Upgrade')!=='websocket')return new Response('expected websocket',{status:426});
@@ -215,7 +215,7 @@ export class Room{
   const send=(ws,m)=>{if(ws&&ws.readyState===1)try{ws.send(JSON.stringify(m))}catch(e){}};
   const bc=(m,skip=-1)=>this.w.forEach((x,i)=>{if(i!==skip)send(x,m)});
   send(server,{t:'hello',slot,peers:peers(),names:this.players.map(p=>p&&p.name)});
-  if(this.started){for(const m of this.history)send(server,m);for(const m of Object.values(this.latest))send(server,m)}
+  if(this.started){if(this.startMessage)send(server,this.startMessage);for(const m of this.history)send(server,m);for(const m of Object.values(this.latest))send(server,m)}
   bc({t:'peer',slot,name,peers:peers(),names:this.players.map(p=>p&&p.name)},slot);
   const allowed=new Set(['start','grab','drag','drop','swap','pad','st','move','wait','decoy','go','pt','fin','tap','foul']);
   server.addEventListener('message',async e=>{
@@ -240,8 +240,8 @@ export class Room{
     if(m.t==='move'&&this.game!=='c4')return;
    }
    m.from=slot;
-   if(['drag','pad','st'].includes(m.t)){this.latest[slot+':'+m.t]=m;await this.state.storage.put('latest',this.latest)}else{
-    this.history.push(m);if(this.history.length>250)this.history=this.history.slice(-250);
+   if(m.t==='start'){this.startMessage=m;await this.state.storage.put('startMessage',m)}else if(['drag','pad','st'].includes(m.t)){this.latest[slot+':'+m.t]=m;await this.state.storage.put('latest',this.latest)}else{
+    this.history.push(m);if(this.history.length>1000)this.history=this.history.slice(-1000);
     await this.state.storage.put('history',this.history);
    }
    bc(m,['drag','pad','st'].includes(m.t)?slot:-1);
