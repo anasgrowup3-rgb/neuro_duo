@@ -13,7 +13,7 @@ DEV=1 включает вход без Telegram (`?dev=1:Имя` в адресе
 
 
 ## Telegram bot
-После первого запроса к `/health` Worker автоматически регистрирует webhook, команды и кнопку меню для `@neuro_duobot`. Секрет берётся только из Cloudflare Secret `BOT_TOKEN`; токен не хранится в репозитории.
+После открытия Mini App страница автоматически вызывает `/health`; Worker регистрирует webhook, команды и кнопку меню для `@neuro_duobot`. Секрет берётся только из Cloudflare Secret `BOT_TOKEN`; токен не хранится в репозитории.
 
 Пользовательские команды: `/start`, `/app`, `/help`.
 Команды администратора (Telegram ID `8335750192`): `/menu`, `/admin`, `/channels`, `/cancel`.
