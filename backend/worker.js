@@ -51,6 +51,11 @@ async function gateMessage(env,chatId,userId,next=''){
   await sendBot(env,chatId,'Чтобы открыть NEURO и DUO, подпишись на обязательные каналы и нажми «Проверить подписку».',{inline_keyboard:rows});
   return false;
  }
+ if(next){
+  const room=next.match(/^room_([A-Z0-9]{4,8})$/),duel=next.match(/^duel_([0-9a-f]{10})$/);
+  if(room){await sendBot(env,chatId,'Комната DUO готова. Нажми, чтобы войти:',{inline_keyboard:[[{text:'🎮 Открыть комнату '+room[1],web_app:{url:'https://neuro-duo.pages.dev/duo.html?room='+room[1]}}]]});return true}
+  if(duel){await sendBot(env,chatId,'Тебя вызвали на дуэль! Нажми, чтобы открыть её:',{inline_keyboard:[[{text:'🧠 Открыть дуэль',web_app:{url:'https://neuro-duo.pages.dev/neuro.html?duel='+duel[1]}}]]});return true}
+ }
  await sendBot(env,chatId,'Добро пожаловать в <b>NEURO + DUO</b>! Выбирай приложение:',appKeys());
  return true;
 }
@@ -59,17 +64,17 @@ async function handleBotUpdate(req,env){
  if(!env.BOT_TOKEN||req.headers.get('X-Telegram-Bot-Api-Secret-Token')!==expected)return new Response('forbidden',{status:403});
  const u=await req.json(),msg=u.message,cb=u.callback_query;
  if(cb){
-  if(cb.data==='check_sub'){
+  if(cb.data.startsWith('check_sub')){
    await botCall(env,'answerCallbackQuery',{callback_query_id:cb.id});
-   await gateMessage(env,cb.message.chat.id,cb.from.id);
+   await gateMessage(env,cb.message.chat.id,cb.from.id,cb.data.split(':')[1]||'');
   }
   return new Response('ok');
  }
  if(!msg||!msg.from||!msg.chat)return new Response('ok');
- const chatId=msg.chat.id,userId=msg.from.id,raw=String(msg.text||'').trim(),parts0=raw.split(/\\s+/),cmd=(parts0[0]||'').split('@')[0].toLowerCase(),payload=parts0[1]||'';
+ const chatId=msg.chat.id,userId=msg.from.id,raw=String(msg.text||'').trim(),parts0=raw.split(/\s+/),cmd=(parts0[0]||'').split('@')[0].toLowerCase(),payload=parts0[1]||'';
  if(userId===ADMIN_ID){
   if(cmd==='/channels'){
-   const parts=raw.split(/\\s+/),action=(parts[1]||'').toLowerCase();
+   const parts=raw.split(/\s+/),action=(parts[1]||'').toLowerCase();
    await env.DB.prepare('CREATE TABLE IF NOT EXISTS required_channels(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL UNIQUE,title TEXT NOT NULL,url TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,created INTEGER NOT NULL)').run();
    if(action==='add'&&parts[2]){
     const target=parts[2],url=parts[3]||(/^@/.test(target)?'https://t.me/'+target.slice(1):'');
@@ -79,7 +84,7 @@ async function handleBotUpdate(req,env){
     catch(e){await sendBot(env,chatId,'Не удалось добавить канал: '+escBot(e.message));}
     return new Response('ok');
    }
-   if(['on','off','del'].includes(action)&&/^\\d+$/.test(parts[2]||'')){
+   if(['on','off','del'].includes(action)&&/^\d+$/.test(parts[2]||'')){
     const id=+parts[2];
     if(action==='del')await env.DB.prepare('DELETE FROM required_channels WHERE id=?').bind(id).run();
     else await env.DB.prepare('UPDATE required_channels SET enabled=? WHERE id=?').bind(action==='on'?1:0,id).run();
@@ -96,7 +101,7 @@ async function handleBotUpdate(req,env){
  }
  if(cmd==='/help'){await sendBot(env,chatId,'<b>NEURO</b> — мини-игры для тренировки мозга, рейтинг, друзья и дуэли.\\n<b>DUO</b> — четыре игры вдвоём онлайн или на одном устройстве.\\n/app — открыть приложения.');return new Response('ok')}
  if(cmd==='/app'){await gateMessage(env,chatId,userId);return new Response('ok')}
- if(cmd==='/start'||!cmd.startsWith('/')){await gateMessage(env,chatId,userId);return new Response('ok')}
+ if(cmd==='/start'){await gateMessage(env,chatId,userId,/^(room_[A-Z0-9]{4,8}|duel_[0-9a-f]{10})$/.test(payload)?payload:'');return new Response('ok')}\n if(!cmd.startsWith('/')){await gateMessage(env,chatId,userId);return new Response('ok')}
  return new Response('ok');
 }
 function escBot(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
