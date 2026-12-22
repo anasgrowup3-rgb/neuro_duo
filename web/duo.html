@@ -145,7 +145,7 @@ function duelNet(){const nt=NET,me=nt.me,host=me==0,G=document.createElement('di
  h.onpointerdown=()=>{if(st=='wait'||st=='decoy'){send({t:'foul'});st='x'}else if(st=='go'){send({t:'tap',ms:Math.round(performance.now()-t0)});st='x'}};
  stop=()=>{T.forEach(clearTimeout);G.remove();nt.g=null};show('#12141c','Готовы?');if(host)later(round,900)}
 /* онлайн */
-const API='https://neuro-api.anas-grow-up-3.workers.dev',BOT_LINK='';/* адрес Worker из backend/README.md, например https://neuro-api.ИМЯ.workers.dev */
+const API='https://neuro-api.anas-grow-up-3.workers.dev',BOT_LINK='https://t.me/neuro_duobot';/* адрес Worker из backend/README.md, например https://neuro-api.ИМЯ.workers.dev */
 const tg=window.Telegram&&window.Telegram.WebApp,dev=new URLSearchParams(location.search).get('dev');
 let NET=null;
 const host=()=>!NET||NET.me==0,rbtn=g=>host()?`<button class="btn" style="margin:0 0 8px" onclick="begin('${g}')">Реванш</button>`:'<div class="m" style="margin-bottom:8px">Реванш предложит хозяин</div>';
@@ -170,7 +170,7 @@ function joinRoom(code){if(!API||!/^[A-Z0-9]{4,8}$/.test(code))return;if(NET)NET
   else if(m.t=='start')launch(m);else if(n.g)n.g(m)};
  ws.onclose=()=>fail('Соединение закрыто');ws.onerror=()=>fail('Не удалось подключиться')}
 function lobby(){const n=NET;A.innerHTML=`<div class="top"><button class="back" onclick="go(home)">←</button><b>Комната ${n.code}</b></div><div class="glass">${n.peer?'Друг в комнате':'Ждём друга…'}<div class="m">Код: <b>${n.code}</b></div><button class="btn s" onclick="shareRoom()">Отправить приглашение</button></div>${n.peer?(n.me==0?`<div class="m" style="margin-top:14px">Выбери игру:</div>${cards()}`:'<div class="m" style="margin:16px 0;text-align:center">Хозяин выбирает игру…</div>'):''}`}
-function shareRoom(){const u=BOT_LINK?BOT_LINK+'?startapp=r_'+NET.code:location.href.split('?')[0]+'?room='+NET.code,l='https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent('Заходи играть в DUO! Код комнаты: '+NET.code);tg&&tg.openTelegramLink?tg.openTelegramLink(l):window.open(l,'_blank')}
+function shareRoom(){const u=BOT_LINK?BOT_LINK+'?start=room_'+NET.code:location.href.split('?')[0]+'?room='+NET.code,l='https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent('Заходи играть в DUO! Код комнаты: '+NET.code);tg&&tg.openTelegramLink?tg.openTelegramLink(l):window.open(l,'_blank')}
 home();
 {const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',q=new URLSearchParams(location.search).get('room')||(sp.startsWith('r_')?sp.slice(2):'');if(q&&API)joinRoom(q.toUpperCase())}
 </script></body></html>
