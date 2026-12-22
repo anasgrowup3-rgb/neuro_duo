@@ -1,0 +1,22 @@
+name = "neuro-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://YOUR-FRONTEND-DOMAIN"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "neuro"
+database_id = "PUT_D1_ID_HERE"
+migrations_dir = "migrations"
+# Секрет: BOT_TOKEN (wrangler secret put BOT_TOKEN или Settings → Variables в панели Cloudflare)
+# DEV=1 включает вход без Telegram. Только для локальных тестов, в продакшене НЕ ставить.
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

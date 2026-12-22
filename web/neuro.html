@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>NEURO</title>
+<meta name="claude:search" content="NEURO — игра для тренировки мозга в стиле Telegram Mini App. Девять мини-игр: реакция, фокус, память, точность, логика, цвет, счёт, таблица чисел и цели. Четыре уровня сложности: от лёгкого до монстра. Есть рейтинг, друзья, дуэли и испытание дня. Есть уровни, XP, серия дней и ежедневное задание. Тёмный премиальный интерфейс с циановыми и фиолетовыми акцентами.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#07080c;--g:#12141c;--c:#22e3ff;--v:#8b5cff;--t:#eef1f8;--m:#8a92a6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:radial-gradient(600px 300px at 90% -5%,#8b5cff30,transparent),radial-gradient(500px 300px at -10% 10%,#22e3ff20,transparent),var(--bg);min-height:100vh}
+#app{max-width:480px;margin:0 auto;padding:14px 16px 28px;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.glass{background:linear-gradient(145deg,#ffffff10,#ffffff05);border:1px solid #ffffff14;border-radius:18px;padding:14px;backdrop-filter:blur(10px)}
+.row{display:flex;align-items:center;gap:12px}
+.av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--c),var(--v));display:grid;place-items:center;font-weight:700;font-size:20px;color:#05060a;flex:none}
+.m{color:var(--m);font-size:13px}.grow{flex:1;min-width:0}
+.bar{height:8px;border-radius:8px;background:#ffffff14;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--v));transition:width .8s}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.card{text-align:left;color:inherit;font:inherit;cursor:pointer;border:1px solid #ffffff14;border-radius:18px;padding:14px;background:linear-gradient(145deg,#ffffff0d,#ffffff04);transition:transform .15s,border-color .2s}
+.card:active{transform:scale(.96)}.card:hover{border-color:var(--c)}
+.card b{display:block;font-size:16px;margin:6px 0 2px}.ic{font-size:26px}
+h2{margin:6px 0 4px;font-size:22px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:14px;font-weight:600;font-size:16px;font-family:inherit;color:#05060a;background:linear-gradient(90deg,var(--c),var(--v));cursor:pointer;margin-top:14px}
+.btn.s{background:#ffffff14;color:var(--t)}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{background:#ffffff12;border:0;color:var(--t);width:40px;height:40px;border-radius:12px;font-size:18px;cursor:pointer}
+.pad{height:300px;border-radius:22px;display:grid;place-items:center;font-size:24px;font-weight:700;text-align:center;padding:16px;user-select:none;touch-action:manipulation}
+.pad.wait{background:#3a1220;color:#ff7a90}.pad.go{background:#0f4a2c;color:#5dffa0}
+.grid{display:grid;gap:8px;margin-top:10px}
+.cell,.tile{aspect-ratio:1;border:1px solid #ffffff14;border-radius:14px;background:#ffffff0a;color:var(--t);font-weight:600;font-size:22px;font-family:inherit;cursor:pointer;transition:background .15s,transform .1s}
+.cell:active,.tile:active{transform:scale(.92)}
+.tile.on{background:linear-gradient(135deg,var(--c),var(--v));box-shadow:0 0 24px var(--c)}
+.hd{display:flex;justify-content:space-between;color:var(--m);margin:4px 0}
+.big{font-size:56px;font-weight:800;text-align:center;margin:10px 0;background:linear-gradient(90deg,var(--c),var(--v));-webkit-background-clip:text;background-clip:text;color:transparent}
+.scale{position:relative;height:56px;border-radius:14px;background:#ffffff0d;margin:60px 0 20px;overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;background:#22e3ff40;border-inline:2px solid var(--c)}
+.mk{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 14px #fff}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.opts button{padding:18px;border-radius:14px;border:1px solid #ffffff14;background:#ffffff0a;color:var(--t);font-weight:700;font-size:20px;font-family:inherit;cursor:pointer}
+.word{font-size:44px;font-weight:800;text-align:center;margin:40px 0}
+.sw{height:64px;border:0;border-radius:14px;cursor:pointer}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.tog button{width:52px;height:30px;border-radius:30px;border:0;background:#ffffff1f;position:relative;cursor:pointer}
+.tog button.on{background:var(--c)}
+.tog button::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.tog button.on::after{left:25px}
+.difs{display:flex;gap:6px;margin-top:14px}
+.dif{flex:1;padding:10px 2px;border-radius:12px;border:1px solid #ffffff1f;background:#ffffff0a;color:var(--t);font-weight:600;font-size:13px;font-family:inherit;cursor:pointer}
+.dif.on{background:var(--k);color:#05060a;border-color:var(--k)}
+.field{position:relative;height:420px;border-radius:20px;background:#ffffff08;border:1px solid #ffffff14;overflow:hidden;touch-action:manipulation}
+.tgt{position:absolute;border-radius:50%;border:0;padding:0;background:radial-gradient(circle,#fff 0 12%,var(--c) 13% 40%,var(--v) 41% 100%);box-shadow:0 0 18px var(--c);animation:pop .2s}
+@keyframes pop{from{transform:scale(.3)}}
+#app{padding-bottom:96px}
+h3{margin:16px 0 4px;font-size:16px}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#0b0c12ee;border-top:1px solid #ffffff14;backdrop-filter:blur(10px)}
+.nav button{flex:1;max-width:110px;background:none;border:0;color:var(--m);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-family:inherit;cursor:pointer;padding:4px}
+.nav button.on{color:var(--t)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:8px 0}.chips .dif{flex:none;padding:8px 12px}
+.lb{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#ffffff08;margin-top:6px}
+.lb.me{background:#22e3ff18;border:1px solid var(--c)}.lb>b:first-child{min-width:28px;color:var(--m)}
+.sm{border:0;border-radius:10px;padding:8px 12px;margin-left:4px;background:linear-gradient(90deg,var(--c),var(--v));color:#05060a;font-weight:600;font-size:13px;font-family:inherit;cursor:pointer;flex:none}
+.sm.g{background:#ffffff14;color:var(--t)}
+input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #ffffff1f;background:#ffffff0a;color:var(--t);font-size:15px;font-family:inherit}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><script src="https://telegram.org/js/telegram-web-app.js"></script></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24"><stop offset="0" stop-color="#22e3ff"/><stop offset="1" stop-color="#8b5cff"/></linearGradient></defs></svg><div id="app"></div>
+<script>
+let RNGF=Math.random;
+const $=s=>document.querySelector(s),K='neuro1',tg=window.Telegram&&window.Telegram.WebApp;
+let S,AC,TM=[],stopFn=null;
+const today=()=>new Date().toLocaleDateString('sv');
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+S=S||{xp:0,g:{},streak:0,last:'',dp:0,dd:'',dc:'',snd:1,vib:1,pid:'N'+Math.floor(1e5+RNGF()*9e5)};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const lvl=x=>Math.floor(Math.sqrt(x/60))+1,base=l=>60*(l-1)**2;
+function tone(f,d=.1,t='sine',v=.14,at=0){if(!S.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+at;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const sfx={tap:()=>tone(520,.05),go:()=>tone(880,.15,'triangle'),ok:()=>{tone(660,.08);tone(880,.1,'sine',.14,.08)},bad:()=>tone(160,.25,'sawtooth',.1),win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.16,'sine',.14,i*.1))};
+function hap(k){if(!S.vib)return;try{if(tg&&tg.HapticFeedback){k=='light'?tg.HapticFeedback.impactOccurred('light'):tg.HapticFeedback.notificationOccurred(k)}else if(navigator.vibrate)navigator.vibrate(k=='error'?200:20)}catch(e){}}
+const later=(f,ms)=>{const i=setTimeout(f,ms);TM.push(i);return i};
+function cleanup(){TM.forEach(clearTimeout);TM=[];RNGF=Math.random;if(stopFn)stopFn();stopFn=null}
+const rnd=n=>Math.floor(RNGF()*n),shuf=a=>a.map(x=>[RNGF(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const user=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
+const name=user.first_name||'Игрок';
+function count(el,to){const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/800);el.textContent=Math.round(to*k);if(k<1)requestAnimationFrame(f)})(t0)}
+function back(){return `<div class="top"><button class="back" onclick="home()">←</button><b>NEURO</b></div>`}
+
+/* ===== ИГРЫ ===== */
+const DN=['Легко','Нормально','Тяжело','Монстр'],DC=['#3ddc84','#22e3ff','#ff9f3d','#ff4d5e'],XM=[.6,1,1.6,3],kk=(i,d)=>d==1?i:i+d;let D=1;
+const P={reaction:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',focus:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',memory:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M14 17.5h7M17.5 14v7"/>',precision:'<path d="M3 18h18M6 18v-3M10 18v-3M14 18v-3M18 18v-3M12 3v9m0 0-3.5-3.5M12 12l3.5-3.5"/>',logic:'<path d="M5 6h6M8 3v6M14 6h6M5 18l6-6M11 18l-6-6M14 15h6M14 19h6"/>',color:'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>',math:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',table:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',aim:'<circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="1.5"/><path d="M14.5 14.5 21 21M21 15v6h-6"/>',fire:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-7 1 1 2 2 3-5z"/>',cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>',star:'<path d="m12 2 3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z"/>',check:'<path d="m4 12 5 5L20 6"/>'};
+const ic=(n,s=26)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle">${P[n]}</svg>`;
+function reaction(st,end){let r=0,ts=[],fs=0,miss=0,t0,state,p,lim=[1600,1100,750,480][D];
+ const next=()=>{if(r>=5){const a=ts.reduce((x,y)=>x+y,0)/5,sc=Math.max(0,Math.round(1000-a-fs*50));return end(sc,`Среднее: ${Math.round(a)} мс · лучшее: ${Math.round(Math.min(...ts))} мс · фальстартов: ${fs} · промахов: ${miss}`,Math.max(5,Math.round(sc/12)))}
+  st.innerHTML=`<div class="hd"><span>Попытка ${r+1}/5</span><span>Лимит ${lim} мс</span></div><div class="pad wait">Жди зелёного…</div>`;p=st.querySelector('.pad');state='wait';let lid;
+  const id=later(()=>{p.className='pad go';p.textContent='ЖМИ!';t0=performance.now();state='go';sfx.go();lid=later(()=>{state='x';r++;miss++;ts.push(lim+300);sfx.bad();hap('error');p.className='pad wait';p.textContent='Мимо! Слишком медленно';later(next,900)},lim)},700+RNGF()*(2000+D*700));
+  p.onpointerdown=()=>{if(state=='wait'){clearTimeout(id);fs++;sfx.bad();hap('error');p.textContent='Фальстарт! Ещё раз';state='x';later(next,900)}
+   else if(state=='go'){clearTimeout(lid);const t=performance.now()-t0;ts.push(t);r++;state='x';sfx.ok();hap('light');p.textContent=Math.round(t)+' мс';later(next,800)}}};
+ next()}
+function focus(st,end){let r=0,sc=0,ok=0,t0,cap=[5,7,8,9][D],lim=[0,0,6000,3500][D];const P2=[['О','Q'],['Е','Б'],['M','N'],['6','9'],['b','d'],['I','l'],['0','O']];
+ const next=()=>{if(r>=10)return end(sc,`Верно: ${ok}/10 · точность ${ok*10}%`,Math.max(5,Math.round(sc/10)));
+  const n=Math.min([3,3,4,5][D]+Math.floor(r/2),cap),[a,b]=P2[(r+D)%P2.length],odd=rnd(n*n);
+  st.innerHTML=`<div class="hd"><span>Раунд ${r+1}/10</span><span>Очки: ${sc}</span></div><div class="m">Найди отличающийся символ${lim?' · '+lim/1000+' с на раунд':''}</div><div class="grid" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n*n},(_,i)=>`<button class="cell" data-i="${i}" style="font-size:${n>5?16:22}px">${i==odd?b:a}</button>`).join('')}</div>`;
+  t0=performance.now();const to=lim?later(()=>{r++;sfx.bad();hap('error');next()},lim):0;
+  st.querySelectorAll('.cell').forEach(c=>c.onclick=()=>{clearTimeout(to);const t=performance.now()-t0;r++;if(+c.dataset.i==odd){ok++;sc+=50+Math.max(0,Math.round(100-t/60));sfx.ok();hap('light')}else{sfx.bad();hap('error')}next()})};
+ next()}
+function memory(st,end){let seq=Array.from({length:[0,0,1,3][D]},()=>rnd(9)),pos=0,inp=false,done=0,T,gap=[800,600,420,280][D];
+ st.innerHTML=`<div class="hd"><span id="ml">Уровень 1</span><span id="mm"></span></div><div class="grid" style="grid-template-columns:repeat(3,1fr)">${Array.from({length:9},(_,i)=>`<button class="tile" data-i="${i}"></button>`).join('')}</div>`;
+ T=st.querySelectorAll('.tile');const msg=t=>st.querySelector('#mm').textContent=t;
+ const lit=i=>{T[i].classList.add('on');tone(300+i*60,.2);later(()=>T[i].classList.remove('on'),Math.min(300,gap-80))};
+ const play=()=>{seq.push(rnd(9));inp=false;msg('Смотри…');st.querySelector('#ml').textContent='Уровень '+(done+1);seq.forEach((s,k)=>later(()=>lit(s),600+k*gap));later(()=>{inp=true;pos=0;msg('Повтори')},600+seq.length*gap)};
+ T.forEach((t,i)=>t.onclick=()=>{if(!inp)return;lit(i);if(i==seq[pos]){pos++;if(pos==seq.length){inp=false;done++;sfx.ok();hap('success');later(play,800)}}else{inp=false;sfx.bad();hap('error');const sc=done*100;later(()=>end(sc,`Пройдено уровней: ${done} · точность ${Math.round(done/(done+1)*100)}%`,Math.max(5,Math.round(sc/8))),500)}});
+ later(play,500)}
+function precision(st,end){let r=0,tot=0,hits=0,raf,x,c,w,v,t0;
+ const next=()=>{cancelAnimationFrame(raf);if(r>=8){const av=Math.round(tot/8);return end(Math.round(tot),`Точность: ${av}% · попаданий в зону: ${hits}/8`,Math.max(5,Math.round(tot/10)))}
+  w=Math.max(.04,(.26-.02*r)*[1.5,1,.7,.45][D]);c=.2+RNGF()*.6;v=(.7+.13*r)*[.7,1,1.4,2][D];
+  st.innerHTML=`<div class="hd"><span>Попытка ${r+1}/8</span><span>Сумма: ${Math.round(tot)}</span></div><div class="m">Останови маркер в голубой зоне</div><div class="scale"><div class="zone" style="left:${(c-w/2)*100}%;width:${w*100}%"></div><div class="mk"></div></div><button class="btn" id="stop">СТОП</button><div class="m" id="fb" style="text-align:center;margin-top:12px"></div>`;
+  const mk=st.querySelector('.mk');t0=performance.now();
+  const f=n=>{const p=((n-t0)/1000*v)%2;x=p<1?p:2-p;mk.style.left=x*100+'%';raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
+  st.querySelector('#stop').onpointerdown=e=>{cancelAnimationFrame(raf);e.target.disabled=true;const d=Math.abs(x-c),pc=d<=w/2?100-d/(w/2)*40:Math.max(0,60-(d-w/2)*300);if(d<=w/2)hits++;tot+=pc;r++;pc>60?(sfx.ok(),hap('light')):(sfx.bad(),hap('error'));st.querySelector('#fb').textContent=Math.round(pc)+'%';later(next,700)}};
+ stopFn=()=>cancelAnimationFrame(raf);next()}
+function genSeq(r){const e=Math.max(0,r+[-3,0,3,6][D]),t=rnd(Math.min(3+Math.floor(e/2),6)),a=2+rnd(8+D*6),d=2+rnd(6+D*3);let s,ans;
+ if(t==0){s=[0,1,2,3,4].map(i=>a+d*i);ans=a+d*5}
+ else if(t==1){const m=2+rnd(2);s=[0,1,2,3].map(i=>a*m**i);ans=a*m**4}
+ else if(t==2){s=[1,2,3,4,5].map(i=>(i+a-2)**2);ans=(a+4)**2}
+ else if(t==3){let q=a;s=[q];for(let i=1;i<5;i++){q+=i*d;s.push(q)}ans=q+5*d}
+ else if(t==4){s=[0,1,2,3,4,5].map(i=>i%2?a+Math.floor(i/2)*d:a*2-Math.floor(i/2)*3);ans=s.pop()}
+ else{s=[a,a+d];for(let i=0;i<3;i++)s.push(s[i]+s[i+1]);ans=s[3]+s[4]}
+ return{s,ans}}
+function logic(st,end){let r=0,ok=0,sc=0,t0,tt=0,lim=[0,0,15000,9000][D];
+ const next=()=>{if(r>=10)return end(sc,`Верно: ${ok}/10 · среднее время ${(tt/10/1000).toFixed(1)} с`,Math.max(5,Math.round(sc/10)));
+  const {s,ans}=genSeq(r),o=new Set([ans]);while(o.size<4)o.add(ans+(rnd(9)-4)*(1+rnd(3))||ans+7);
+  st.innerHTML=`<div class="hd"><span>Вопрос ${r+1}/10</span><span>Очки: ${sc}</span></div><div class="word" style="font-size:30px">${s.join(', ')}, ?</div><div class="opts">${shuf([...o]).map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>${lim?`<div class="m" style="text-align:center;margin-top:10px">${lim/1000} с на вопрос</div>`:''}`;t0=performance.now();
+  const to=lim?later(()=>{tt+=lim;r++;sfx.bad();hap('error');next()},lim):0;
+  st.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{clearTimeout(to);const t=performance.now()-t0;tt+=t;r++;if(+b.dataset.v==ans){ok++;sc+=60+Math.max(0,Math.round(40-t/250));sfx.ok();hap('light')}else{sfx.bad();hap('error')}next()})};
+ next()}
+function color(st,end){const C=[['красный','#ff4d5e'],['синий','#3da5ff'],['зелёный','#3ddc84'],['жёлтый','#ffd23d'],['оранжевый','#ff8a3d'],['фиолетовый','#b56bff']].slice(0,[3,4,5,6][D]),n=C.length;let left=[25,20,20,15][D],ok=0,bad=0,combo=0,bonus=0,cur,iv,t0,tt=0;
+ st.innerHTML=`<div class="hd"><span id="tl"></span><span id="sc"></span></div><div class="m">Выбери цвет текста, а не смысл слова. Серия из 5 даёт +1 с</div><div class="word" id="w" style="font-size:34px"></div><div class="opts">${C.map((c,i)=>`<button class="sw" data-i="${i}" style="background:${c[1]}"></button>`).join('')}</div>`;
+ const show=()=>{const w=rnd(n);cur=RNGF()<[.5,.75,.85,.95][D]?(w+1+rnd(n-1))%n:w;const e=st.querySelector('#w');e.textContent=C[w][0].toUpperCase();e.style.color=C[cur][1];t0=performance.now();st.querySelector('#sc').textContent='Верно: '+ok+' · серия '+combo};
+ st.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{tt+=performance.now()-t0;if(+b.dataset.i==cur){ok++;combo++;if(combo%5==0){bonus+=15;left+=1}sfx.ok();hap('light')}else{bad++;combo=0;sfx.bad();hap('error')}show()});
+ const fin=()=>{clearInterval(iv);const k=ok+bad,sc=Math.max(0,ok*10-bad*5+bonus);end(sc,`Верно: ${ok} · ошибок: ${bad} · точность ${k?Math.round(ok/k*100):0}% · ${k?Math.round(tt/k):0} мс на ответ`,Math.max(5,Math.round(sc/3)))};
+ iv=setInterval(()=>{left-=.1;st.querySelector('#tl').textContent=Math.max(0,Math.ceil(left))+' с';if(left<=0)fin()},100);stopFn=()=>clearInterval(iv);show()}
+function math(st,end){let left=[40,30,30,25][D],ok=0,bad=0,ans,iv;
+ const show=()=>{const o='+-×'[rnd(D?3:2)],R=[8,20,50,90][D];let x=2+rnd(R),y=2+rnd(R);if(o=='×'){const m=[0,9,14,19][D];x=2+rnd(m);y=2+rnd(m)}if(o=='-'&&y>x)[x,y]=[y,x];
+  ans=o=='+'?x+y:o=='-'?x-y:x*y;const s=new Set([ans]);while(s.size<4)s.add(ans+(rnd(2)?1:-1)*(1+rnd(D>1?3:9)));
+  st.querySelector('#q').textContent=`${x} ${o} ${y} = ?`;st.querySelector('#o').innerHTML=shuf([...s]).map(v=>`<button data-v="${v}">${v}</button>`).join('');st.querySelector('#sc').textContent='Верно: '+ok;
+  st.querySelectorAll('#o button').forEach(b=>b.onclick=()=>{if(+b.dataset.v==ans){ok++;sfx.ok();hap('light')}else{bad++;sfx.bad();hap('error')}show()})};
+ st.innerHTML=`<div class="hd"><span id="tl"></span><span id="sc"></span></div><div class="word" id="q" style="font-size:40px"></div><div class="opts" id="o"></div>`;
+ const fin=()=>{clearInterval(iv);const sc=Math.max(0,ok*12-bad*8),k=ok+bad;end(sc,`Верно: ${ok} · ошибок: ${bad} · точность ${k?Math.round(ok/k*100):0}%`,Math.max(5,Math.round(sc/3)))};
+ iv=setInterval(()=>{left-=.1;st.querySelector('#tl').textContent=Math.max(0,Math.ceil(left))+' с';if(left<=0)fin()},100);stopFn=()=>clearInterval(iv);show()}
+function table(st,end){const n=[3,4,5,6][D],N=n*n;let nx=1,err=0,iv,t0=performance.now();
+ st.innerHTML=`<div class="hd"><span>Найди: <b id="nx">1</b></span><span id="tm">0.0 с</span></div><div class="grid" style="grid-template-columns:repeat(${n},1fr)">${shuf(Array.from({length:N},(_,i)=>i+1)).map(v=>`<button class="cell" data-v="${v}" style="font-size:${n>5?18:22}px">${v}</button>`).join('')}</div>`;
+ iv=setInterval(()=>st.querySelector('#tm').textContent=((performance.now()-t0)/1000).toFixed(1)+' с',100);stopFn=()=>clearInterval(iv);
+ st.querySelectorAll('.cell').forEach(c=>c.onclick=()=>{if(+c.dataset.v==nx){c.style.opacity=.25;c.style.pointerEvents='none';sfx.tap();nx++;
+  if(nx>N){clearInterval(iv);const t=(performance.now()-t0)/1000,sc=Math.round(N*N*40/(t+err*3));end(sc,`Время: ${t.toFixed(1)} с · ошибок: ${err} (штраф 3 с)`,Math.max(5,Math.round(sc/10)))}else st.querySelector('#nx').textContent=nx}
+  else{err++;sfx.bad();hap('error')}})}
+function aim(st,end){let r=0,hits=0,sc=0;const lim=[1600,1100,750,480][D],tot=20;
+ st.innerHTML=`<div class="hd"><span id="ar">0 / ${tot}</span><span id="as">Очки: 0</span></div><div class="field" id="f"></div>`;const f=st.querySelector('#f');
+ const upd=()=>{st.querySelector('#ar').textContent=r+' / '+tot;st.querySelector('#as').textContent='Очки: '+sc};
+ f.onpointerdown=()=>{sc=Math.max(0,sc-10);sfx.bad();upd()};
+ const next=()=>{if(r>=tot)return end(sc,`Попаданий: ${hits}/${tot} · точность ${Math.round(hits/tot*100)}%`,Math.max(5,Math.round(sc/8)));
+  const s=[64,52,42,32][D],t=document.createElement('button');t.className='tgt';t.style.cssText=`width:${s}px;height:${s}px;left:${rnd(f.clientWidth-s)}px;top:${rnd(f.clientHeight-s)}px`;f.appendChild(t);const t0=performance.now();
+  const gone=later(()=>{t.remove();r++;sfx.bad();upd();next()},lim);
+  t.onpointerdown=e=>{e.stopPropagation();clearTimeout(gone);const dt=performance.now()-t0;hits++;sc+=50+Math.max(0,Math.round((lim-dt)/lim*50));t.remove();r++;sfx.ok();hap('light');upd();later(next,150)}};
+ next()}
+const G=[
+{id:'reaction',n:'Реакция',ic:'reaction',d:'Жми сразу, когда экран позеленеет. Не раньше и не слишком поздно. 5 попыток.',run:reaction},
+{id:'focus',n:'Фокус',ic:'focus',d:'Найди символ, который отличается от остальных. 10 раундов, сетка растёт.',run:focus},
+{id:'memory',n:'Память',ic:'memory',d:'Запомни последовательность плиток и повтори. Она растёт с каждым уровнем.',run:memory},
+{id:'precision',n:'Точность',ic:'precision',d:'Останови бегущий маркер в целевой зоне. Зона уже, маркер быстрее.',run:precision},
+{id:'logic',n:'Логика',ic:'logic',d:'Выбери следующее число закономерности. 10 вопросов, сложность растёт.',run:logic},
+{id:'color',n:'Цвет',ic:'color',d:'Нажми цвет, которым написано слово, а не то, что оно значит. Серии дают бонус времени.',run:color},
+{id:'math',n:'Счёт',ic:'math',d:'Решай примеры на время. Чем выше сложность, тем крупнее числа и умножение.',run:math},
+{id:'table',n:'Числа',ic:'table',d:'Нажимай числа по порядку от 1 до конца. Таблица Шульте тренирует боковое зрение.',run:table},
+{id:'aim',n:'Цели',ic:'aim',d:'Попадай по появляющимся целям, пока они не исчезли. Промах по полю снимает очки.',run:aim}];
+
+/* ===== ЭКРАНЫ ===== */
+function home(){cleanup();if(tg){try{tg.ready();tg.expand();tg.BackButton.hide()}catch(e){}}
+ const L=lvl(S.xp),a=base(L),b=base(L+1),pc=Math.round((S.xp-a)/(b-a)*100),dp=S.dd==today()?S.dp:0,played=Object.values(S.g).reduce((s,g)=>s+g.p,0);
+ $('#app').innerHTML=`<div class="glass"><div class="row"><div class="av">${name[0].toUpperCase()}</div><div class="grow"><b>${name}</b><div class="m">ID: ${user.id||S.pid} · Игр: ${played}</div></div><div style="text-align:right"><b>Ур. ${L}</b><div class="m">${ic('fire',14)} ${S.streak} дн.</div></div></div><div class="bar"><i style="width:${pc}%"></i></div><div class="m" style="margin-top:4px">${S.xp-a} / ${b-a} XP до уровня ${L+1}</div></div>
+ <div class="glass" style="margin-top:10px"><b>Задание дня</b> <span class="m">· сыграй 3 раза → +100 XP</span><div class="bar"><i style="width:${Math.min(3,dp)/3*100}%"></i></div><div class="m" style="margin-top:4px">${S.dc==today()?ic('check',14)+' Награда получена':Math.min(3,dp)+' / 3'}</div></div>
+ <div class="cards">${G.map(g=>{const pl=[0,1,2,3].reduce((s,d)=>s+((S.g[kk(g.id,d)]||{}).p||0),0);return `<button class="card" onclick="intro('${g.id}')">${ic(g.ic,30)}<b>${g.n}</b><span class="m">${pl?pl+' игр':'Новая игра'}</span></button>`}).join('')}</div>
+ <div class="glass"><div class="tog"><span>Звук</span><button class="${S.snd?'on':''}" onclick="S.snd^=1;save();home()"></button></div><div class="tog"><span>Вибрация</span><button class="${S.vib?'on':''}" onclick="S.vib^=1;save();home()"></button></div></div>`}
+function intro(id,d){cleanup();if(d!==undefined)D=d;sfx.tap();const g=G.find(x=>x.id==id),o=S.g[kk(id,D)];
+ if(tg){try{tg.BackButton.show();tg.BackButton.onClick(home)}catch(e){}}
+ $('#app').innerHTML=`${back()}<div class="glass">${ic(g.ic,48)}<h2>${g.n}</h2><div class="m">${g.d}</div><div class="difs">${DN.map((n,i)=>`<button class="dif${i==D?' on':''}" style="--k:${DC[i]}" onclick="intro('${id}',${i})">${n}</button>`).join('')}</div><div class="m" style="margin-top:10px">${D==3?'Очень сложно! ':''}Награда: ×${XM[D]} XP · рекорд: ${o?o.best:'—'}</div></div><button class="btn" onclick="start('${id}')">Старт</button>`}
+function start(id,duel,daily){cleanup();const g=G.find(x=>x.id==id);let n=3;sfx.tap();RNGF=duel?mulberry32(duel.seed):daily?mulberry32(hash(daily)):Math.random;
+ const cd=()=>{if(n==0){$('#app').innerHTML=`${back()}<div id="st"></div>`;sfx.go();stopFn=null;g.run($('#st'),(sc,info,xp)=>duel?duelDone(duel,g,sc,info,xp):finish(g,sc,info,xp,daily));return}
+  $('#app').innerHTML=`${back()}<div class="big" style="font-size:96px;margin-top:80px">${n}</div>`;tone(440,.1);hap('light');n--;later(cd,700)};cd()}
+function finish(g,sc,info,xp,daily){cleanup();xp=Math.round(xp*XM[D]);const t=today(),yd=new Date(Date.now()-864e5).toLocaleDateString('sv');
+ if(S.last!=t){S.streak=S.last==yd?S.streak+1:1;S.last=t}
+ if(S.dd!=t){S.dd=t;S.dp=0}S.dp++;let bonus=0;if(S.dp>=3&&S.dc!=t){S.dc=t;bonus=100}
+ const key=kk(g.id,D),o=S.g[key]||{p:0,best:0,sum:0},rec=sc>o.best;o.p++;o.sum+=sc;if(rec)o.best=sc;S.g[key]=o;
+ const l0=lvl(S.xp);S.xp+=xp+bonus;const l1=lvl(S.xp);save();api('/api/score','POST',{kind:daily?'daily:'+daily:'g:'+g.id+':'+D,game:g.id,score:sc,xp:xp+bonus,streak:S.streak});
+ $('#app').innerHTML=`${back()}<div class="glass" style="text-align:center"><div class="m">${g.n} · <b style="color:${DC[D]}">${DN[D]}</b></div><div class="big" id="bs">0</div><div>${rec?ic('cup',18)+' Новый личный рекорд!':'Рекорд: '+o.best}</div><div class="m" style="margin-top:8px">${info}</div><div style="margin-top:12px"><b>+${xp} XP</b>${bonus?` <b>+${bonus} XP</b> <span class="m">задание дня</span>`:''}</div>${l1>l0?`<div style="margin-top:8px"><b>${ic('star',18)} Новый уровень: ${l1}</b></div>`:''}<div class="m" style="margin-top:6px">Средний результат: ${Math.round(o.sum/o.p)} · игр: ${o.p}</div></div><button class="btn" onclick="start('${g.id}')">Играть снова</button><button class="btn s" onclick="shareRes('${g.id}',${sc})">Поделиться результатом</button><button class="btn s" onclick="duelNew(null,'${g.id}')">Вызвать на дуэль</button><button class="btn s" onclick="intro('${g.id}')">Сменить сложность</button><button class="btn s" onclick="home()">В меню</button>`;
+ count($('#bs'),sc);(l1>l0||rec)?(sfx.win(),hap('success')):sfx.ok()}
+/* ===== ОНЛАЙН: рейтинг, друзья, дуэли ===== */
+const API='',BOT_LINK='';/* заполни после деплоя, см. backend/README.md */
+const dev=new URLSearchParams(location.search).get('dev'),myId=user.id||(dev&&+dev.split(':')[0])||0;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
+async function api(p,m='GET',b){if(!API)return{error:'off'};try{const a=tg&&tg.initData?'tma '+tg.initData:dev?'dev '+dev:'';const r=await fetch(API+p,{method:m,headers:{Authorization:a,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});return await r.json()}catch(e){return{error:'net'}}}
+Object.assign(P,{rating:'<path d="M5 21V12M12 21V4M19 21v-7"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.5-1.5-4.5-3.5-5.5"/>',duel:'<path d="m4 4 9 9M4 4v4M4 4h4M20 4l-9 9M20 4v4M20 4h-4M7 17l-3 3M17 17l3 3M10 14l-2 2M14 14l2 2"/>'});
+const off=()=>`<div class="glass m">Сервер не подключён. Впиши адрес Worker в константу API в коде (см. backend/README.md).</div>`;
+const nav=t=>`<div class="nav">${[['home','memory','Игры'],['rating','rating','Рейтинг'],['friends','users','Друзья'],['duels','duel','Дуэли']].map(([k,i,n])=>`<button class="${k==t?'on':''}" onclick="${k}()">${ic(i,22)}<span>${n}</span></button>`).join('')}</div>`;
+const shell=(t,h)=>{cleanup();if(tg){try{tg.BackButton.hide()}catch(e){}}$('#app').innerHTML=h+nav(t)};
+const dayId=()=>new Date().toISOString().slice(0,10),dayGame=()=>G[hash(dayId())%G.length];
+function playDaily(){D=1;start(dayGame().id,null,dayId())}
+const _home=home;home=function(){_home();const g=dayGame();
+ $('#app .cards').insertAdjacentHTML('beforebegin',`<div class="glass" style="margin-top:10px"><div class="row"><div class="grow"><b>Испытание дня</b><div class="m">${g.n} · одинаковые задания у всех, свой рейтинг</div></div><button class="sm" onclick="playDaily()">Играть</button></div></div>`);
+ $('#app').insertAdjacentHTML('beforeend',nav('home'))};
+const share=(text,url)=>{const l='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text);tg&&tg.openTelegramLink?tg.openTelegramLink(l):window.open(l,'_blank')};
+const appUrl=()=>BOT_LINK||location.href.split('?')[0];
+const invite=()=>share('Залетай в NEURO: тренируем мозг и меряемся рекордами. Мой уровень: '+lvl(S.xp),appUrl());
+function shareRes(id,sc){const g=G.find(x=>x.id==id);share(`Мой результат в NEURO: ${g.n} (${DN[D]}) — ${sc}. Сможешь лучше?`,appUrl())}
+let RK='xp',RS='all';
+async function rating(k,s){if(k)RK=k;if(s)RS=s;
+ if(!API)return shell('rating','<h2>Рейтинг</h2>'+off());
+ const kind=RK=='xp'?'xp':RK=='daily'?'daily:'+dayId():'g:'+RK+':'+D,gm=G.some(g=>g.id==RK);
+ shell('rating',`<h2>Рейтинг</h2><div class="chips">${[['xp','XP'],['daily','День'],...G.map(g=>[g.id,g.n])].map(([v,n])=>`<button class="dif${v==RK?' on':''}" style="--k:var(--c)" onclick="rating('${v}')">${n}</button>`).join('')}</div>${gm?`<div class="difs" style="margin-top:0">${DN.map((n,i)=>`<button class="dif${i==D?' on':''}" style="--k:${DC[i]}" onclick="D=${i};rating()">${n}</button>`).join('')}</div>`:''}<div class="difs">${[['all','Все'],['friends','Друзья']].map(([v,n])=>`<button class="dif${v==RS?' on':''}" style="--k:var(--v)" onclick="rating(0,'${v}')">${n}</button>`).join('')}</div><div id="lb" class="m" style="margin-top:12px">Загрузка…</div>`);
+ const r=await api('/api/lb?kind='+encodeURIComponent(kind)+'&scope='+RS),el=$('#lb');if(!el)return;
+ if(r.error)return el.textContent='Не удалось загрузить рейтинг';
+ el.innerHTML=(r.me?`<div style="margin-bottom:6px">Твоё место: <b>#${+r.me}</b></div>`:'<div>Ты пока не в рейтинге. Сыграй!</div>')+(r.rows.length?r.rows.map(x=>`<div class="lb${x.id==myId?' me':''}"><b>${+x.rank}</b><span class="grow">${esc(x.name)}${x.username?` <span class="m">@${esc(x.username)}</span>`:''}</span><b>${+x.v}</b></div>`).join(''):'<div class="m">Пока пусто</div>')}
+async function friends(q){
+ if(!API)return shell('friends','<h2>Друзья</h2>'+off());
+ shell('friends','<h2>Друзья</h2><div class="m">Загрузка…</div>');
+ const [f,s]=await Promise.all([api('/api/friends'),q?api('/api/search?q='+encodeURIComponent(q)):null]);
+ if(f.error)return shell('friends','<h2>Друзья</h2><div class="m">Не удалось загрузить</div>');
+ const row=(x,b)=>`<div class="lb"><span class="grow">${esc(x.name)}${x.username?` <span class="m">@${esc(x.username)}</span>`:''}<div class="m">ID ${+x.id} · ${+x.xp} XP</div></span>${b}</div>`,
+ B=(t,a,id,c='')=>`<button class="sm ${c}" onclick="${a}(${+id})">${t}</button>`;
+ const page=`<h2>Друзья</h2><div class="glass"><div class="row"><input id="fq" placeholder="Ник Telegram или ID" value="${esc(q||'')}"><button class="sm" onclick="friends($('#fq').value.trim())">Найти</button></div>${s?(s.rows&&s.rows.length?s.rows.map(x=>row(x,B('Добавить','frReq',x.id))).join(''):'<div class="m" style="margin-top:8px">Никого не нашли. Игрок появится в поиске после первого входа в игру</div>'):''}</div><button class="btn" onclick="invite()">Позвать друга в NEURO</button>`
+ +(f.incoming.length?`<h3>Заявки</h3>${f.incoming.map(x=>row(x,B('Принять','frAcc',x.id)+B('Нет','frDec',x.id,'g'))).join('')}`:'')
+ +`<h3>Друзья (${f.friends.length})</h3>${f.friends.length?f.friends.map(x=>row(x,B('Дуэль','duelNew',x.id)+B('Удалить','frDel',x.id,'g'))).join(''):'<div class="m">Пока никого. Найди по нику или позови ссылкой</div>'}`
+ +(f.outgoing.length?`<h3>Ожидают ответа</h3>${f.outgoing.map(x=>row(x,B('Отмена','frDel',x.id,'g'))).join('')}`:'');
+ shell('friends',page)}
+const frReq=async id=>{await api('/api/friends/request','POST',{id});friends()},frAcc=async id=>{await api('/api/friends/accept','POST',{id});friends()},frDec=async id=>{await api('/api/friends/decline','POST',{id});friends()},frDel=async id=>{await api('/api/friends/'+id,'DELETE');friends()};
+let DG='reaction',DD=1,CUR=null;
+function duelNew(fid,gid){if(!API)return shell('duels','<h2>Дуэль</h2>'+off());if(gid)DG=gid;fid=fid||0;
+ shell('duels',`<h2>Новая дуэль</h2><div class="m">${fid?'Вызов другу: он увидит его в разделе «Дуэли».':'Открытый вызов: отправь ссылку любому, и он станет твоим другом.'}</div><div class="chips">${G.map(g=>`<button class="dif${g.id==DG?' on':''}" style="--k:var(--c)" onclick="duelNew(${fid},'${g.id}')">${g.n}</button>`).join('')}</div><div class="difs" style="margin-top:0">${DN.map((n,i)=>`<button class="dif${i==DD?' on':''}" style="--k:${DC[i]}" onclick="DD=${i};duelNew(${fid})">${n}</button>`).join('')}</div><button class="btn" onclick="duelGo(${fid})">Создать и сыграть первым</button>`)}
+async function duelGo(fid){const r=await api('/api/duels','POST',{game:DG,diff:DD,friend_id:fid||undefined});
+ if(!r.duel)return shell('duels','<h2>Не удалось создать дуэль</h2><div class="m">'+esc(r.error||'')+'</div>');CUR=r.duel;startDuel()}
+function startDuel(){D=CUR.diff;start(CUR.game,CUR)}
+function shareDuel(){const d=CUR,g=G.find(x=>x.id==d.game),sc=d.creator==myId?d.cs:d.os;
+ share(`Бросаю тебе вызов в NEURO: ${g.n}, ${DN[d.diff]}. Мой результат: ${sc==null?'—':sc}. Сможешь лучше?`,appUrl()+'?startapp=d_'+d.id)}
+async function duelDone(d,g,sc,info,xp){const r=await api('/api/duels/'+d.id+'/result','POST',{score:sc});finish(g,sc,info,xp);const x=r.duel||d,me=x.creator==myId,o=me?x.os:x.cs;CUR=x;
+ $('#app').insertAdjacentHTML('afterbegin',`<div class="glass" style="text-align:center;margin-bottom:10px;border-color:var(--v)"><b>Дуэль</b> <span class="m">${esc(g.n)}</span><div style="margin:6px 0">${o==null?'Соперник ещё не играл':o>sc?'Соперник впереди: '+o:o<sc?'Ты впереди: '+o:'Ничья: '+o}</div><button class="sm" onclick="shareDuel()">Отправить вызов</button></div>`)}
+async function duels(){if(!API)return shell('duels','<h2>Дуэли</h2>'+off());
+ shell('duels','<h2>Дуэли</h2><div class="m">Загрузка…</div>');const r=await api('/api/duels');
+ if(r.error)return shell('duels','<h2>Дуэли</h2><div class="m">Не удалось загрузить</div>');
+ shell('duels',`<h2>Дуэли</h2><button class="btn" style="margin-top:0" onclick="duelNew()">Новая дуэль</button>${r.duels.length?r.duels.map(d=>{const g=G.find(x=>x.id==d.game),me=d.creator==myId,mine=me?d.cs:d.os,th=me?d.os:d.cs,opp=me?d.oname:d.cname,st=mine==null?'Твой ход':th==null?'Ждём':mine>th?'Победа':mine<th?'Поражение':'Ничья';
+  return `<div class="lb" onclick="openDuel('${esc(d.id)}')" style="cursor:pointer">${ic(g?g.ic:'aim',24)}<span class="grow"><b>${g?g.n:''}</b> · ${DN[d.diff]}<div class="m">${opp?'vs '+esc(opp):'открытый вызов'}</div></span><b>${st}</b></div>`}).join(''):'<div class="m" style="margin-top:12px">Дуэлей пока нет. Брось вызов другу!</div>'}`)}
+async function openDuel(id){if(!API)return shell('duels','<h2>Дуэль</h2>'+off());
+ let r=await api('/api/duels/'+id);if(r.duel&&r.duel.creator!=myId&&!r.duel.opponent)r=await api('/api/duels/'+id+'/join','POST',{});
+ const d=r.duel;if(!d)return shell('duels','<h2>Дуэль не найдена</h2><div class="m">Возможно, её уже принял другой игрок</div>');
+ CUR=d;const g=G.find(x=>x.id==d.game),me=d.creator==myId,mine=me?d.cs:d.os,th=me?d.os:d.cs,opp=me?d.oname:d.cname;
+ shell('duels',`<div class="glass" style="text-align:center">${ic(g.ic,44)}<h2>${g.n}</h2><div class="m">${DN[d.diff]} · одинаковые задания у обоих</div><div class="row" style="justify-content:center;gap:28px;margin:14px 0"><div><div class="m">Ты</div><div class="big" style="font-size:40px;margin:0">${mine==null?'—':+mine}</div></div><div><div class="m">${opp?esc(opp):'Соперник'}</div><div class="big" style="font-size:40px;margin:0">${th==null?'—':+th}</div></div></div></div>${mine==null?'<button class="btn" onclick="startDuel()">Играть</button>':''}${th==null?'<button class="btn s" onclick="shareDuel()">Отправить вызов</button>':''}`)}
+
+home();
+{const sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param;if(sp&&sp.startsWith("d_"))openDuel(sp.slice(2))}
+</script></body></html>
