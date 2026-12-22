@@ -18,7 +18,7 @@ async function auth(req,env){
  return null}
 
 const ADMIN_ID=8335750192;
-let botConfigured=false;
+let botConfigured=false,botSetupError='';
 const botSecret=async token=>hex(await hmac(enc.encode(token),'neuro-duo-webhook-v1'));
 async function botCall(env,method,data={}){
  const r=await fetch('https://api.telegram.org/bot'+env.BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -115,11 +115,11 @@ export default{async fetch(req,env){
  const cors={'Access-Control-Allow-Origin':allowed?origin:'null','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Vary':'Origin'};
  const J=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{...cors,'Content-Type':'application/json'}});
  if(req.method=='OPTIONS')return new Response(null,{status:204,headers:cors});
- if(req.method==='GET'&&new URL(req.url).pathname==='/health'){if(!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){console.error('bot setup failed',e)}}return J({ok:true,service:'neuro-api',bot:!!env.BOT_TOKEN})}
+ if(req.method==='GET'&&new URL(req.url).pathname==='/health'){if(!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){botSetupError=String(e.message||e).slice(0,180);console.error('bot setup failed',e)}}return J({ok:true,service:'neuro-api',bot:!!env.BOT_TOKEN,bot_configured:botConfigured,...(botSetupError?{bot_error:botSetupError}:{})})}
  if(new URL(req.url).pathname==='/telegram/webhook'&&req.method==='POST')return handleBotUpdate(req,env);
  try{
   const u=await auth(req,env);if(!u)return J({error:'unauthorized'},401);
-  if(!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){console.error('bot setup failed',e)}}
+  if(!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){botSetupError=String(e.message||e).slice(0,180);console.error('bot setup failed',e)}}
   if(limited(u.id))return J({error:'rate_limited'},429);
   const wm=new URL(req.url).pathname.match(/^\/ws\/room\/([A-Z0-9]{4,8})$/);
   if(wm){if(req.headers.get('Upgrade')!=='websocket')return J({error:'expected_websocket'},426);if(origin&&!allowed)return J({error:'forbidden_origin'},403);
