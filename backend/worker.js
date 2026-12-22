@@ -111,7 +111,7 @@ const hits=new Map();
 function limited(id){const n=Date.now();if(hits.size>5000)hits.clear();const h=hits.get(id)||[0,n];if(n-h[1]>6e4){h[0]=0;h[1]=n}h[0]++;hits.set(id,h);return h[0]>90}
 const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi,pub=x=>({id:x.id,name:x.name,username:x.username,xp:x.xp});
 export default{async fetch(req,env){
- const origin=req.headers.get('Origin')||'',allowed=(env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).includes(origin);
+ const origin=req.headers.get('Origin')||'',allowed=origin==='https://neuro-duo.pages.dev'||(env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).includes(origin);
  const cors={'Access-Control-Allow-Origin':allowed?origin:'null','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Vary':'Origin'};
  const J=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{...cors,'Content-Type':'application/json'}});
  if(req.method=='OPTIONS')return new Response(null,{status:204,headers:cors});
