@@ -43,11 +43,11 @@ async function channelGate(env,userId){
  for(const c of rows){try{const m=await botCall(env,'getChatMember',{chat_id:c.chat_id,user_id:userId});if(['left','kicked'].includes(m.status)||(m.status==='restricted'&&!m.is_member))missing.push(c)}catch(e){missing.push(c)}}
  return missing;
 }
-async function gateMessage(env,chatId,userId){
+async function gateMessage(env,chatId,userId,next=''){
  const missing=await channelGate(env,userId);
  if(missing.length){
   const rows=missing.map(c=>[{text:'Подписаться: '+c.title,url:c.url}]);
-  rows.push([{text:'✅ Проверить подписку',callback_data:'check_sub'}]);
+  rows.push([{text:'✅ Проверить подписку',callback_data:'check_sub'+(next?':'+next:'')}]);
   await sendBot(env,chatId,'Чтобы открыть NEURO и DUO, подпишись на обязательные каналы и нажми «Проверить подписку».',{inline_keyboard:rows});
   return false;
  }
@@ -66,7 +66,7 @@ async function handleBotUpdate(req,env){
   return new Response('ok');
  }
  if(!msg||!msg.from||!msg.chat)return new Response('ok');
- const chatId=msg.chat.id,userId=msg.from.id,raw=String(msg.text||'').trim(),cmd=(raw.split(/\\s+/)[0]||'').split('@')[0].toLowerCase();
+ const chatId=msg.chat.id,userId=msg.from.id,raw=String(msg.text||'').trim(),parts0=raw.split(/\\s+/),cmd=(parts0[0]||'').split('@')[0].toLowerCase(),payload=parts0[1]||'';
  if(userId===ADMIN_ID){
   if(cmd==='/channels'){
    const parts=raw.split(/\\s+/),action=(parts[1]||'').toLowerCase();
