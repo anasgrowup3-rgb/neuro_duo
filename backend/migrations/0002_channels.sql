@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS required_channels (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL UNIQUE, title TEXT NOT NULL, url TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS i_rc_enabled ON required_channels(enabled, id);
