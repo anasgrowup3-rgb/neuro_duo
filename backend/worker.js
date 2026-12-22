@@ -91,17 +91,18 @@ async function handleBotUpdate(req,env){
     await sendBot(env,chatId,'Готово. Канал #'+id+' — '+(action==='del'?'удалён':action==='on'?'включён':'отключён')+'.');return new Response('ok');
    }
    const rows=(await env.DB.prepare('SELECT id,title,chat_id,url,enabled FROM required_channels ORDER BY id').all()).results;
-   await sendBot(env,chatId,'<b>Управление каналами</b>\\n'+(rows.length?rows.map(c=>'#'+c.id+' '+(c.enabled?'🟢':'⚪')+' '+escBot(c.title)+' ('+escBot(c.chat_id)+')').join('\\n'):'Каналов пока нет')+'\\n\\nДобавить: <code>/channels add @channel</code>\\nДля приватного канала: <code>/channels add -100... https://t.me/+invite</code>\\nОтключить: <code>/channels off ID</code>\\nВключить: <code>/channels on ID</code>\\nУдалить: <code>/channels del ID</code>');
+   await sendBot(env,chatId,'<b>Управление каналами</b>\n'+(rows.length?rows.map(c=>'#'+c.id+' '+(c.enabled?'🟢':'⚪')+' '+escBot(c.title)+' ('+escBot(c.chat_id)+')').join('\n'):'Каналов пока нет')+'\n\nДобавить: <code>/channels add @channel</code>\nДля приватного канала: <code>/channels add -100... https://t.me/+invite</code>\nОтключить: <code>/channels off ID</code>\nВключить: <code>/channels on ID</code>\nУдалить: <code>/channels del ID</code>');
    return new Response('ok');
   }
   if(cmd==='/admin'||cmd==='/menu'){
-   await sendBot(env,chatId,'<b>Панель администратора</b>\\n/channels — каналы обязательной подписки\\n/channels add @channel — добавить канал\\n/channels off ID — отключить\\n/channels on ID — включить\\n/channels del ID — удалить\\n/cancel — отменить');return new Response('ok');
+   await sendBot(env,chatId,'<b>Панель администратора</b>\n/channels — каналы обязательной подписки\n/channels add @channel — добавить канал\n/channels off ID — отключить\n/channels on ID — включить\n/channels del ID — удалить\n/cancel — отменить');return new Response('ok');
   }
   if(cmd==='/cancel'){await sendBot(env,chatId,'Действие отменено.');return new Response('ok')}
  }
- if(cmd==='/help'){await sendBot(env,chatId,'<b>NEURO</b> — мини-игры для тренировки мозга, рейтинг, друзья и дуэли.\\n<b>DUO</b> — четыре игры вдвоём онлайн или на одном устройстве.\\n/app — открыть приложения.');return new Response('ok')}
+ if(cmd==='/help'){await sendBot(env,chatId,'<b>NEURO</b> — мини-игры для тренировки мозга, рейтинг, друзья и дуэли.\n<b>DUO</b> — четыре игры вдвоём онлайн или на одном устройстве.\n/app — открыть приложения.');return new Response('ok')}
  if(cmd==='/app'){await gateMessage(env,chatId,userId);return new Response('ok')}
- if(cmd==='/start'){await gateMessage(env,chatId,userId,/^(room_[A-Z0-9]{4,8}|duel_[0-9a-f]{10})$/.test(payload)?payload:'');return new Response('ok')}\n if(!cmd.startsWith('/')){await gateMessage(env,chatId,userId);return new Response('ok')}
+ if(cmd==='/start'){await gateMessage(env,chatId,userId,/^(room_[A-Z0-9]{4,8}|duel_[0-9a-f]{10})$/.test(payload)?payload:'');return new Response('ok')}
+ if(!cmd.startsWith('/')){await gateMessage(env,chatId,userId);return new Response('ok')}
  return new Response('ok');
 }
 function escBot(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
