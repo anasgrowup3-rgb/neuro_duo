@@ -16,6 +16,91 @@ async function auth(req,env){
  }
  if(env.DEV==='1'&&h.startsWith('dev ')){const [id,name]=h.slice(4).split(':');if(/^\d{1,13}$/.test(id))return{id:+id,name:(name||'Dev').slice(0,32),username:'dev'+id}}
  return null}
+
+const ADMIN_ID=8335750192;
+let botConfigured=false;
+const botSecret=async token=>hex(await hmac(enc.encode(token),'neuro-duo-webhook-v1'));
+async function botCall(env,method,data={}){
+ const r=await fetch('https://api.telegram.org/bot'+env.BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const j=await r.json();if(!j.ok)throw new Error('Telegram '+method+': '+(j.description||'failed'));return j.result;
+}
+async function setupBot(env,origin){
+ if(!env.BOT_TOKEN)return;
+ const secret=await botSecret(env.BOT_TOKEN);
+ await botCall(env,'setWebhook',{url:origin+'/telegram/webhook',secret_token:secret,allowed_updates:['message','callback_query'],drop_pending_updates:false});
+ await botCall(env,'setMyCommands',{commands:[{command:'start',description:'Открыть главное меню'},{command:'app',description:'Открыть NEURO и DUO'},{command:'help',description:'Помощь'}]});
+ await botCall(env,'setMyCommands',{commands:[{command:'menu',description:'Меню администратора'},{command:'admin',description:'Панель администратора'},{command:'channels',description:'Управление подписками'},{command:'cancel',description:'Отменить действие'}],scope:{type:'chat',chat_id:ADMIN_ID}});
+ await botCall(env,'setChatMenuButton',{menu_button:{type:'web_app',text:'NEURO',web_app:{url:'https://neuro-duo.pages.dev/neuro.html'}}});
+}
+const appKeys=()=>({inline_keyboard:[[{text:'🧠 NEURO',web_app:{url:'https://neuro-duo.pages.dev/neuro.html'}},{text:'🎮 DUO',web_app:{url:'https://neuro-duo.pages.dev/duo.html'}}]]});
+async function sendBot(env,chat_id,text,reply_markup){
+ return botCall(env,'sendMessage',{chat_id,text,parse_mode:'HTML',disable_web_page_preview:true,...(reply_markup?{reply_markup}:{})});
+}
+async function channelGate(env,userId){
+ await env.DB.prepare('CREATE TABLE IF NOT EXISTS required_channels(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL UNIQUE,title TEXT NOT NULL,url TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,created INTEGER NOT NULL)').run();
+ const rows=(await env.DB.prepare('SELECT chat_id,title,url FROM required_channels WHERE enabled=1 ORDER BY id').all()).results;
+ const missing=[];
+ for(const c of rows){try{const m=await botCall(env,'getChatMember',{chat_id:c.chat_id,user_id:userId});if(['left','kicked'].includes(m.status)||(m.status==='restricted'&&!m.is_member))missing.push(c)}catch(e){missing.push(c)}}
+ return missing;
+}
+async function gateMessage(env,chatId,userId){
+ const missing=await channelGate(env,userId);
+ if(missing.length){
+  const rows=missing.map(c=>[{text:'Подписаться: '+c.title,url:c.url}]);
+  rows.push([{text:'✅ Проверить подписку',callback_data:'check_sub'}]);
+  await sendBot(env,chatId,'Чтобы открыть NEURO и DUO, подпишись на обязательные каналы и нажми «Проверить подписку».',{inline_keyboard:rows});
+  return false;
+ }
+ await sendBot(env,chatId,'Добро пожаловать в <b>NEURO + DUO</b>! Выбирай приложение:',appKeys());
+ return true;
+}
+async function handleBotUpdate(req,env){
+ const expected=await botSecret(env.BOT_TOKEN||'');
+ if(!env.BOT_TOKEN||req.headers.get('X-Telegram-Bot-Api-Secret-Token')!==expected)return new Response('forbidden',{status:403});
+ const u=await req.json(),msg=u.message,cb=u.callback_query;
+ if(cb){
+  if(cb.data==='check_sub'){
+   await botCall(env,'answerCallbackQuery',{callback_query_id:cb.id});
+   await gateMessage(env,cb.message.chat.id,cb.from.id);
+  }
+  return new Response('ok');
+ }
+ if(!msg||!msg.from||!msg.chat)return new Response('ok');
+ const chatId=msg.chat.id,userId=msg.from.id,raw=String(msg.text||'').trim(),cmd=(raw.split(/\\s+/)[0]||'').split('@')[0].toLowerCase();
+ if(userId===ADMIN_ID){
+  if(cmd==='/channels'){
+   const parts=raw.split(/\\s+/),action=(parts[1]||'').toLowerCase();
+   await env.DB.prepare('CREATE TABLE IF NOT EXISTS required_channels(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL UNIQUE,title TEXT NOT NULL,url TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,created INTEGER NOT NULL)').run();
+   if(action==='add'&&parts[2]){
+    const target=parts[2],url=parts[3]||(/^@/.test(target)?'https://t.me/'+target.slice(1):'');
+    try{const c=await botCall(env,'getChat',{chat_id:target});const link=url|| (c.username?'https://t.me/'+c.username:'');if(!link)throw new Error('Для закрытого канала укажи ссылку-приглашение третьим аргументом.');
+     await env.DB.prepare('INSERT INTO required_channels(chat_id,title,url,enabled,created) VALUES(?1,?2,?3,1,?4) ON CONFLICT(chat_id) DO UPDATE SET title=?2,url=?3,enabled=1').bind(String(c.id),c.title||c.username||target,link,Date.now()).run();
+     await sendBot(env,chatId,'✅ Канал добавлен: <b>'+escBot(c.title||target)+'</b>. Убедись, что бот является администратором канала.');}
+    catch(e){await sendBot(env,chatId,'Не удалось добавить канал: '+escBot(e.message));}
+    return new Response('ok');
+   }
+   if(['on','off','del'].includes(action)&&/^\\d+$/.test(parts[2]||'')){
+    const id=+parts[2];
+    if(action==='del')await env.DB.prepare('DELETE FROM required_channels WHERE id=?').bind(id).run();
+    else await env.DB.prepare('UPDATE required_channels SET enabled=? WHERE id=?').bind(action==='on'?1:0,id).run();
+    await sendBot(env,chatId,'Готово. Канал #'+id+' — '+(action==='del'?'удалён':action==='on'?'включён':'отключён')+'.');return new Response('ok');
+   }
+   const rows=(await env.DB.prepare('SELECT id,title,chat_id,url,enabled FROM required_channels ORDER BY id').all()).results;
+   await sendBot(env,chatId,'<b>Управление каналами</b>\\n'+(rows.length?rows.map(c=>'#'+c.id+' '+(c.enabled?'🟢':'⚪')+' '+escBot(c.title)+' ('+escBot(c.chat_id)+')').join('\\n'):'Каналов пока нет')+'\\n\\nДобавить: <code>/channels add @channel</code>\\nДля приватного канала: <code>/channels add -100... https://t.me/+invite</code>\\nОтключить: <code>/channels off ID</code>\\nВключить: <code>/channels on ID</code>\\nУдалить: <code>/channels del ID</code>');
+   return new Response('ok');
+  }
+  if(cmd==='/admin'||cmd==='/menu'){
+   await sendBot(env,chatId,'<b>Панель администратора</b>\\n/channels — каналы обязательной подписки\\n/channels add @channel — добавить канал\\n/channels off ID — отключить\\n/channels on ID — включить\\n/channels del ID — удалить\\n/cancel — отменить');return new Response('ok');
+  }
+  if(cmd==='/cancel'){await sendBot(env,chatId,'Действие отменено.');return new Response('ok')}
+ }
+ if(cmd==='/help'){await sendBot(env,chatId,'<b>NEURO</b> — мини-игры для тренировки мозга, рейтинг, друзья и дуэли.\\n<b>DUO</b> — четыре игры вдвоём онлайн или на одном устройстве.\\n/app — открыть приложения.');return new Response('ok')}
+ if(cmd==='/app'){await gateMessage(env,chatId,userId);return new Response('ok')}
+ if(cmd==='/start'||!cmd.startsWith('/')){await gateMessage(env,chatId,userId);return new Response('ok')}
+ return new Response('ok');
+}
+function escBot(s){return String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+
 const hits=new Map();
 function limited(id){const n=Date.now();if(hits.size>5000)hits.clear();const h=hits.get(id)||[0,n];if(n-h[1]>6e4){h[0]=0;h[1]=n}h[0]++;hits.set(id,h);return h[0]>90}
 const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi,pub=x=>({id:x.id,name:x.name,username:x.username,xp:x.xp});
@@ -25,8 +110,10 @@ export default{async fetch(req,env){
  const J=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{...cors,'Content-Type':'application/json'}});
  if(req.method=='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method==='GET'&&new URL(req.url).pathname==='/health')return J({ok:true,service:'neuro-api'});
+ if(new URL(req.url).pathname==='/telegram/webhook'&&req.method==='POST')return handleBotUpdate(req,env);
  try{
   const u=await auth(req,env);if(!u)return J({error:'unauthorized'},401);
+  if(u.id===ADMIN_ID&&!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){console.error('bot setup failed',e)}}
   if(limited(u.id))return J({error:'rate_limited'},429);
   const wm=new URL(req.url).pathname.match(/^\/ws\/room\/([A-Z0-9]{4,8})$/);
   if(wm){if(req.headers.get('Upgrade')!=='websocket')return J({error:'expected_websocket'},426);if(origin&&!allowed)return J({error:'forbidden_origin'},403);
