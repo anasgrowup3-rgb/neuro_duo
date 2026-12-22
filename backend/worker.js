@@ -119,7 +119,7 @@ export default{async fetch(req,env){
  if(new URL(req.url).pathname==='/telegram/webhook'&&req.method==='POST')return handleBotUpdate(req,env);
  try{
   const u=await auth(req,env);if(!u)return J({error:'unauthorized'},401);
-  if(u.id===ADMIN_ID&&!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){console.error('bot setup failed',e)}}
+  if(!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){console.error('bot setup failed',e)}}
   if(limited(u.id))return J({error:'rate_limited'},429);
   const wm=new URL(req.url).pathname.match(/^\/ws\/room\/([A-Z0-9]{4,8})$/);
   if(wm){if(req.headers.get('Upgrade')!=='websocket')return J({error:'expected_websocket'},426);if(origin&&!allowed)return J({error:'forbidden_origin'},403);
@@ -240,7 +240,7 @@ export class Room{
     if(m.t==='move'&&this.game!=='c4')return;
    }
    m.from=slot;
-   if(m.t!=='drag'&&m.t!=='pad'&&m.t!=='st'){
+   if(['drag','pad','st'].includes(m.t)){this.latest[slot+':'+m.t]=m;await this.state.storage.put('latest',this.latest)}else{
     this.history.push(m);if(this.history.length>250)this.history=this.history.slice(-250);
     await this.state.storage.put('history',this.history);
    }
