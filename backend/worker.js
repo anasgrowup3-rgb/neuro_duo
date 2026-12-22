@@ -24,6 +24,7 @@ export default{async fetch(req,env){
  const cors={'Access-Control-Allow-Origin':allowed?origin:'null','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Vary':'Origin'};
  const J=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{...cors,'Content-Type':'application/json'}});
  if(req.method=='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(req.method==='GET'&&new URL(req.url).pathname==='/health')return J({ok:true,service:'neuro-api'});
  try{
   const u=await auth(req,env);if(!u)return J({error:'unauthorized'},401);
   if(limited(u.id))return J({error:'rate_limited'},429);
