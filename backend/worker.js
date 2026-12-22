@@ -30,7 +30,7 @@ export default{async fetch(req,env){
   if(limited(u.id))return J({error:'rate_limited'},429);
   const wm=new URL(req.url).pathname.match(/^\/ws\/room\/([A-Z0-9]{4,8})$/);
   if(wm){if(req.headers.get('Upgrade')!=='websocket')return J({error:'expected_websocket'},426);if(origin&&!allowed)return J({error:'forbidden_origin'},403);
-   const stub=env.ROOM.get(env.ROOM.idFromName(wm[1])),h2=new Headers(req.headers);h2.set('X-Name',u.name.slice(0,32));return stub.fetch(new Request(req,{headers:h2}))}
+   const stub=env.ROOM.get(env.ROOM.idFromName(wm[1])),h2=new Headers(req.headers);h2.set('X-Name',u.name.slice(0,32));h2.set('X-User-ID',String(u.id));return stub.fetch(new Request(req,{headers:h2}))}
   const db=env.DB,url=new URL(req.url),p=url.pathname,m=req.method,q=url.searchParams,now=Date.now();
   const body=m=='POST'?await req.json().catch(()=>({})):{};
   await db.prepare('INSERT INTO players(id,username,name,created) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET username=?2,name=?3').bind(u.id,u.username,u.name.slice(0,64),now).run();
@@ -102,12 +102,63 @@ export default{async fetch(req,env){
  }catch(e){console.error(e);return J({error:'server'},500)}
 }};
 
-export class Room{constructor(){this.w=[null,null]}
- fetch(req){if(req.headers.get('Upgrade')!=='websocket')return new Response('expected websocket',{status:426});
-  const slot=this.w.findIndex(x=>!x||x.readyState>1);if(slot<0)return new Response('room full',{status:409});
-  const pair=new WebSocketPair(),cl=pair[0],sv=pair[1];sv.accept();this.w[slot]=sv;
-  const peers=()=>this.w.map(x=>x&&x.readyState==1?1:0),bc=(m,skip)=>this.w.forEach((x,i)=>{if(x&&x.readyState==1&&i!==skip)x.send(JSON.stringify(m))});
-  sv.send(JSON.stringify({t:'hello',slot,peers:peers()}));bc({t:'peer',slot,name:req.headers.get('X-Name')||'',peers:peers()},slot);
-  sv.addEventListener('message',e=>{if(typeof e.data!=='string'||e.data.length>4000)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m.t!=='string')return;m.from=slot;bc(m,['drag','pad','st'].includes(m.t)?slot:-1)});
-  sv.addEventListener('close',()=>{this.w[slot]=null;bc({t:'left',slot})});
-  return new Response(null,{status:101,webSocket:cl})}}
+export class Room{
+ constructor(state,env){
+  this.state=state;this.env=env;this.w=[null,null];this.players=[null,null];this.history=[];this.game=null;this.turn=1;this.started=false;
+  state.blockConcurrencyWhile(async()=>{this.players=await state.storage.get('players')||[null,null];this.history=await state.storage.get('history')||[];this.game=await state.storage.get('game')||null;this.turn=await state.storage.get('turn')||1;this.started=!!(await state.storage.get('started'))});
+ }
+ async fetch(req){
+  if(req.headers.get('Upgrade')!=='websocket')return new Response('expected websocket',{status:426});
+  const uid=req.headers.get('X-User-ID')||'',name=(req.headers.get('X-Name')||'Игрок').slice(0,32);
+  if(!/^\d{1,13}$/.test(uid))return new Response('unauthorized',{status:401});
+  let slot=this.players.findIndex(p=>p&&String(p.id)===uid);
+  if(slot<0)slot=this.players.findIndex(p=>!p);
+  if(slot<0)return new Response('room full',{status:409});
+  const pair=new WebSocketPair(),client=pair[0],server=pair[1];server.accept();
+  const old=this.w[slot];if(old&&old.readyState===1)try{old.close(4001,'Reconnected')}catch(e){}
+  this.players[slot]={id:Number(uid),name,lastSeen:Date.now()};this.w[slot]=server;
+  await this.state.storage.put('players',this.players);
+  const peers=()=>this.w.map((x,i)=>x&&x.readyState===1?1:0);
+  const send=(ws,m)=>{if(ws&&ws.readyState===1)try{ws.send(JSON.stringify(m))}catch(e){}};
+  const bc=(m,skip=-1)=>this.w.forEach((x,i)=>{if(i!==skip)send(x,m)});
+  send(server,{t:'hello',slot,peers:peers(),names:this.players.map(p=>p&&p.name)});
+  if(this.started&&this.history.length){for(const m of this.history)send(server,m)}
+  bc({t:'peer',slot,name,peers:peers(),names:this.players.map(p=>p&&p.name)},slot);
+  const allowed=new Set(['start','grab','drag','drop','swap','pad','st','move','wait','decoy','go','pt','fin','tap','foul']);
+  server.addEventListener('message',async e=>{
+   if(typeof e.data!=='string'||e.data.length>4000)return;
+   let m;try{m=JSON.parse(e.data)}catch(e){return}
+   if(!m||typeof m.t!=='string'||!allowed.has(m.t))return;
+   if(m.t==='start'){
+    if(slot!==0||this.started||!['puzzle','hockey','c4','duel'].includes(m.game))return;
+    if(!Number.isInteger(m.pi)||m.pi<0||m.pi>29||!Number.isInteger(m.pn)||m.pn<0||m.pn>2||!Number.isInteger(m.hs)||m.hs<0||m.hs>2)return;
+    this.game=m.game;this.started=true;this.turn=m.first===2?2:1;
+    await this.state.storage.put({game:this.game,started:true,turn:this.turn});
+   }else{
+    if(!this.started)return;
+    if(m.t==='move'){
+     if(this.game!=='c4'||slot+1!==this.turn||!Number.isInteger(m.c)||m.c<0||m.c>6)return;
+     this.turn=3-this.turn;await this.state.storage.put('turn',this.turn);
+    }
+    if((m.t==='pad'&&!(this.game==='hockey'&&slot===0))||(m.t==='st'&&!(this.game==='hockey'&&slot===1)))return;
+    if(['wait','decoy','go','pt','fin','tap','foul'].includes(m.t)&&this.game!=='duel')return;
+    if(['grab','drag','drop','swap'].includes(m.t)&&this.game!=='puzzle')return;
+    if(m.t==='swap'&&(!Number.isInteger(m.a)||!Number.isInteger(m.b)||m.a<0||m.a>35||m.b<0||m.b>35))return;
+    if(m.t==='move'&&this.game!=='c4')return;
+   }
+   m.from=slot;
+   if(m.t!=='drag'&&m.t!=='pad'&&m.t!=='st'){
+    this.history.push(m);if(this.history.length>250)this.history=this.history.slice(-250);
+    await this.state.storage.put('history',this.history);
+   }
+   bc(m,['drag','pad','st'].includes(m.t)?slot:-1);
+  });
+  server.addEventListener('close',async()=>{
+   if(this.w[slot]===server)this.w[slot]=null;
+   if(this.players[slot]){this.players[slot].lastSeen=Date.now();await this.state.storage.put('players',this.players)}
+   bc({t:'left',slot,peers:peers()});
+  });
+  server.addEventListener('error',()=>{if(this.w[slot]===server)this.w[slot]=null});
+  return new Response(null,{status:101,webSocket:client});
+ }
+}
