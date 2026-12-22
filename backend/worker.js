@@ -115,7 +115,7 @@ export default{async fetch(req,env){
  const cors={'Access-Control-Allow-Origin':allowed?origin:'null','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Vary':'Origin'};
  const J=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{...cors,'Content-Type':'application/json'}});
  if(req.method=='OPTIONS')return new Response(null,{status:204,headers:cors});
- if(req.method==='GET'&&new URL(req.url).pathname==='/health')return J({ok:true,service:'neuro-api'});
+ if(req.method==='GET'&&new URL(req.url).pathname==='/health'){if(!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){console.error('bot setup failed',e)}}return J({ok:true,service:'neuro-api',bot:!!env.BOT_TOKEN})}
  if(new URL(req.url).pathname==='/telegram/webhook'&&req.method==='POST')return handleBotUpdate(req,env);
  try{
   const u=await auth(req,env);if(!u)return J({error:'unauthorized'},401);
