@@ -192,7 +192,7 @@ function finish(g,sc,info,xp,daily){cleanup();xp=Math.round(xp*XM[D]);const t=to
  $('#app').innerHTML=`${back()}<div class="glass" style="text-align:center"><div class="m">${g.n} · <b style="color:${DC[D]}">${DN[D]}</b></div><div class="big" id="bs">0</div><div>${rec?ic('cup',18)+' Новый личный рекорд!':'Рекорд: '+o.best}</div><div class="m" style="margin-top:8px">${info}</div><div style="margin-top:12px"><b>+${xp} XP</b>${bonus?` <b>+${bonus} XP</b> <span class="m">задание дня</span>`:''}</div>${l1>l0?`<div style="margin-top:8px"><b>${ic('star',18)} Новый уровень: ${l1}</b></div>`:''}<div class="m" style="margin-top:6px">Средний результат: ${Math.round(o.sum/o.p)} · игр: ${o.p}</div></div><button class="btn" onclick="start('${g.id}')">Играть снова</button><button class="btn s" onclick="shareRes('${g.id}',${sc})">Поделиться результатом</button><button class="btn s" onclick="duelNew(null,'${g.id}')">Вызвать на дуэль</button><button class="btn s" onclick="intro('${g.id}')">Сменить сложность</button><button class="btn s" onclick="home()">В меню</button>`;
  count($('#bs'),sc);(l1>l0||rec)?(sfx.win(),hap('success')):sfx.ok()}
 /* ===== ОНЛАЙН: рейтинг, друзья, дуэли ===== */
-const API='',BOT_LINK='';/* заполни после деплоя, см. backend/README.md */
+const API='https://neuro-api.anas-grow-up-3.workers.dev',BOT_LINK='';/* заполни после деплоя, см. backend/README.md */
 const dev=new URLSearchParams(location.search).get('dev'),myId=user.id||(dev&&+dev.split(':')[0])||0;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
