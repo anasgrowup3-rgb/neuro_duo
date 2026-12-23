@@ -253,7 +253,24 @@ async function openDuel(id){if(!API)return shell('duels','<h2>Дуэль</h2>'+o
  CUR=d;const g=G.find(x=>x.id==d.game),me=d.creator==myId,mine=me?d.cs:d.os,th=me?d.os:d.cs,opp=me?d.oname:d.cname;
  shell('duels',`<div class="glass" style="text-align:center">${ic(g.ic,44)}<h2>${g.n}</h2><div class="m">${DN[d.diff]} · одинаковые задания у обоих</div><div class="row" style="justify-content:center;gap:28px;margin:14px 0"><div><div class="m">Ты</div><div class="big" style="font-size:40px;margin:0">${mine==null?'—':+mine}</div></div><div><div class="m">${opp?esc(opp):'Соперник'}</div><div class="big" style="font-size:40px;margin:0">${th==null?'—':+th}</div></div></div></div>${mine==null?'<button class="btn" onclick="startDuel()">Играть</button>':''}${th==null?'<button class="btn s" onclick="shareDuel()">Отправить вызов</button>':''}`)}
 
+async function runSubscriptionGate(onAllowed){
+ const auth=tg&&tg.initData?'tma '+tg.initData:dev?'dev '+dev:'';
+ if(!auth){onAllowed();return}
+ const show=(channels,message='Чтобы продолжить, подпишись на обязательные каналы.')=>{
+  const list=(channels||[]).map(c=>`<a class="btn s" style="display:block;text-decoration:none;text-align:center" href="${esc(c.url)}" onclick="if(tg&&tg.openTelegramLink){event.preventDefault();tg.openTelegramLink('${String(c.url).replace(/'/g,"%27")}')}">${esc(c.title||'Открыть канал')} · Подписаться</a>`).join('');
+  document.getElementById('app').innerHTML=`<div style="min-height:75vh;display:flex;flex-direction:column;justify-content:center"><div class="glass" style="text-align:center"><div style="font-size:42px;margin-bottom:8px">🔒</div><h2>Подписка обязательна</h2><div class="m">${esc(message)}</div><div style="margin-top:16px">${list||'<div class="m">Список каналов не получен.</div>'}</div><button class="btn" onclick="runSubscriptionGate(()=>location.reload())">✅ Проверить подписку</button><div class="m" style="margin-top:8px">После подписки нажми кнопку проверки.</div></div></div>`;
+ };
+ try{
+  const r=await fetch(API+'/api/me',{headers:{Authorization:auth}});
+  const data=await r.json().catch(()=>({}));
+  if(r.status===403&&data.error==='subscription_required'){show(data.channels,data.message);return}
+  if(r.ok){onAllowed();return}
+  document.getElementById('app').innerHTML='<div class="glass" style="margin:30px 0;text-align:center"><h2>Не удалось проверить доступ</h2><div class="m">Открой приложение через бота и попробуй снова.</div><button class="btn" onclick="runSubscriptionGate(()=>location.reload())">Повторить</button></div>';
+ }catch(e){
+  document.getElementById('app').innerHTML='<div class="glass" style="margin:30px 0;text-align:center"><h2>Нет соединения</h2><div class="m">Не удалось проверить подписку. Проверь интернет и попробуй снова.</div><button class="btn" onclick="runSubscriptionGate(()=>location.reload())">Повторить</button></div>';
+ }
+}
 fetch(API+'/health').catch(()=>{});
-home();
-{const sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,duel=new URLSearchParams(location.search).get('duel');if(sp&&sp.startsWith('d_'))openDuel(sp.slice(2));else if(duel)openDuel(duel)}
+runSubscriptionGate(()=>{home();
+{const sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,duel=new URLSearchParams(location.search).get('duel');if(sp&&sp.startsWith('d_'))openDuel(sp.slice(2));else if(duel)openDuel(duel)} });
 </script></body></html>
