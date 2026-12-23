@@ -171,7 +171,24 @@ function joinRoom(code){if(!API||!/^[A-Z0-9]{4,8}$/.test(code))return;if(NET)NET
  ws.onclose=()=>fail('Соединение закрыто');ws.onerror=()=>fail('Не удалось подключиться')}
 function lobby(){const n=NET;A.innerHTML=`<div class="top"><button class="back" onclick="go(home)">←</button><b>Комната ${n.code}</b></div><div class="glass">${n.peer?'Друг в комнате':'Ждём друга…'}<div class="m">Код: <b>${n.code}</b></div><button class="btn s" onclick="shareRoom()">Отправить приглашение</button></div>${n.peer?(n.me==0?`<div class="m" style="margin-top:14px">Выбери игру:</div>${cards()}`:'<div class="m" style="margin:16px 0;text-align:center">Хозяин выбирает игру…</div>'):''}`}
 function shareRoom(){const u=BOT_LINK?BOT_LINK+'?start=room_'+NET.code:location.href.split('?')[0]+'?room='+NET.code,l='https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent('Заходи играть в DUO! Код комнаты: '+NET.code);tg&&tg.openTelegramLink?tg.openTelegramLink(l):window.open(l,'_blank')}
+async function runSubscriptionGate(onAllowed){
+ const auth=tg&&tg.initData?'tma '+tg.initData:dev?'dev '+dev:'';
+ if(!auth){onAllowed();return}
+ const show=(channels,message='Чтобы продолжить, подпишись на обязательные каналы.')=>{
+  const list=(channels||[]).map(c=>`<a class="btn s" style="display:block;text-decoration:none;text-align:center" href="${esc(c.url)}" onclick="if(tg&&tg.openTelegramLink){event.preventDefault();tg.openTelegramLink('${String(c.url).replace(/'/g,"%27")}')}">${esc(c.title||'Открыть канал')} · Подписаться</a>`).join('');
+  document.getElementById('app').innerHTML=`<div style="min-height:75vh;display:flex;flex-direction:column;justify-content:center"><div class="glass" style="text-align:center"><div style="font-size:42px;margin-bottom:8px">🔒</div><h2>Подписка обязательна</h2><div class="m">${esc(message)}</div><div style="margin-top:16px">${list||'<div class="m">Список каналов не получен.</div>'}</div><button class="btn" onclick="runSubscriptionGate(()=>location.reload())">✅ Проверить подписку</button><div class="m" style="margin-top:8px">После подписки нажми кнопку проверки.</div></div></div>`;
+ };
+ try{
+  const r=await fetch(API+'/api/me',{headers:{Authorization:auth}});
+  const data=await r.json().catch(()=>({}));
+  if(r.status===403&&data.error==='subscription_required'){show(data.channels,data.message);return}
+  if(r.ok){onAllowed();return}
+  document.getElementById('app').innerHTML='<div class="glass" style="margin:30px 0;text-align:center"><h2>Не удалось проверить доступ</h2><div class="m">Открой приложение через бота и попробуй снова.</div><button class="btn" onclick="runSubscriptionGate(()=>location.reload())">Повторить</button></div>';
+ }catch(e){
+  document.getElementById('app').innerHTML='<div class="glass" style="margin:30px 0;text-align:center"><h2>Нет соединения</h2><div class="m">Не удалось проверить подписку. Проверь интернет и попробуй снова.</div><button class="btn" onclick="runSubscriptionGate(()=>location.reload())">Повторить</button></div>';
+ }
+}
 fetch(API+'/health').catch(()=>{});
-home();
-{const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',q=new URLSearchParams(location.search).get('room')||(sp.startsWith('r_')?sp.slice(2):'');if(q&&API)joinRoom(q.toUpperCase())}
+runSubscriptionGate(()=>{home();
+{const sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',q=new URLSearchParams(location.search).get('room')||(sp.startsWith('r_')?sp.slice(2):'');if(q&&API)joinRoom(q.toUpperCase())} });
 </script></body></html>
