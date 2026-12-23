@@ -27,7 +27,7 @@ async function botCall(env,method,data={}){
 async function setupBot(env,origin){
  if(!env.BOT_TOKEN)return;
  const secret=await botSecret(env.BOT_TOKEN);
- await botCall(env,'setWebhook',{url:origin+'/telegram/webhook',secret_token:secret,allowed_updates:['message','callback_query'],drop_pending_updates:false});
+ await botCall(env,'setWebhook',{url:origin+'/telegram/webhook',secret_token:secret,allowed_updates:['message','callback_query','channel_post'],drop_pending_updates:false});
  await botCall(env,'setMyCommands',{commands:[{command:'start',description:'Открыть главное меню'},{command:'app',description:'Открыть NEURO и DUO'},{command:'help',description:'Помощь'}]});
  await botCall(env,'setMyCommands',{commands:[{command:'menu',description:'Меню администратора'},{command:'admin',description:'Панель администратора'},{command:'channels',description:'Управление подписками'},{command:'cancel',description:'Отменить действие'}],scope:{type:'chat',chat_id:ADMIN_ID}});
  await botCall(env,'setChatMenuButton',{menu_button:{type:'web_app',text:'NEURO',web_app:{url:'https://neuro-duo.pages.dev/neuro.html'}}});
@@ -62,7 +62,13 @@ async function gateMessage(env,chatId,userId,next=''){
 async function handleBotUpdate(req,env){
  const expected=await botSecret(env.BOT_TOKEN||'');
  if(!env.BOT_TOKEN||req.headers.get('X-Telegram-Bot-Api-Secret-Token')!==expected)return new Response('forbidden',{status:403});
- const u=await req.json(),msg=u.message,cb=u.callback_query;
+ const u=await req.json(),msg=u.message,cb=u.callback_query,post=u.channel_post;
+  if(post&&post.chat){
+   await env.DB.prepare('CREATE TABLE IF NOT EXISTS pending_channel_link(id INTEGER PRIMARY KEY CHECK(id=1),url TEXT NOT NULL,created INTEGER NOT NULL)').run();
+   const pending=await env.DB.prepare('SELECT url FROM pending_channel_link WHERE id=1').first();
+   if(pending){const c=post.chat;await env.DB.prepare('INSERT INTO required_channels(chat_id,title,url,enabled,created) VALUES(?1,?2,?3,1,?4) ON CONFLICT(chat_id) DO UPDATE SET title=?2,url=?3,enabled=1').bind(String(c.id),c.title||c.username||'Private channel',pending.url,Date.now()).run();await env.DB.prepare('DELETE FROM pending_channel_link WHERE id=1').run();await sendBot(env,ADMIN_ID,'✅ Закрытый канал добавлен: <b>'+escBot(c.title||String(c.id))+'</b>. ID получен автоматически. Проверь, что бот остаётся администратором канала.');}
+   return new Response('ok');
+  }
  if(cb){
   if(cb.data.startsWith('check_sub')){
    await botCall(env,'answerCallbackQuery',{callback_query_id:cb.id});
@@ -91,11 +97,11 @@ async function handleBotUpdate(req,env){
     await sendBot(env,chatId,'Готово. Канал #'+id+' — '+(action==='del'?'удалён':action==='on'?'включён':'отключён')+'.');return new Response('ok');
    }
    const rows=(await env.DB.prepare('SELECT id,title,chat_id,url,enabled FROM required_channels ORDER BY id').all()).results;
-   await sendBot(env,chatId,'<b>Управление каналами</b>\n'+(rows.length?rows.map(c=>'#'+c.id+' '+(c.enabled?'🟢':'⚪')+' '+escBot(c.title)+' ('+escBot(c.chat_id)+')').join('\n'):'Каналов пока нет')+'\n\nДобавить: <code>/channels add @channel</code>\nДля приватного канала: <code>/channels add -100... https://t.me/+invite</code>\nОтключить: <code>/channels off ID</code>\nВключить: <code>/channels on ID</code>\nУдалить: <code>/channels del ID</code>');
+   await sendBot(env,chatId,'<b>Управление каналами</b>\n'+(rows.length?rows.map(c=>'#'+c.id+' '+(c.enabled?'🟢':'⚪')+' '+escBot(c.title)+' ('+escBot(c.chat_id)+')').join('\n'):'Каналов пока нет')+'\n\nДобавить публичный: <code>/channels add @channel</code>\nЗакрытый по ссылке: <code>/channels addlink https://t.me/+invite</code> (затем добавь бота админом и опубликуй сообщение в канале)\nОтключить: <code>/channels off ID</code>\nВключить: <code>/channels on ID</code>\nУдалить: <code>/channels del ID</code>');
    return new Response('ok');
   }
   if(cmd==='/admin'||cmd==='/menu'){
-   await sendBot(env,chatId,'<b>Панель администратора</b>\n/channels — каналы обязательной подписки\n/channels add @channel — добавить канал\n/channels off ID — отключить\n/channels on ID — включить\n/channels del ID — удалить\n/cancel — отменить');return new Response('ok');
+   await sendBot(env,chatId,'<b>Панель администратора</b>\n/channels — каналы обязательной подписки\n/channels add @channel — добавить публичный канал\n/channels addlink ССЫЛКА — закрытый канал по ссылке\n/channels off ID — отключить\n/channels on ID — включить\n/channels del ID — удалить\n/cancel — отменить');return new Response('ok');
   }
   if(cmd==='/cancel'){await sendBot(env,chatId,'Действие отменено.');return new Response('ok')}
  }
@@ -121,6 +127,7 @@ export default{async fetch(req,env){
   const u=await auth(req,env);if(!u)return J({error:'unauthorized'},401);
   if(!botConfigured){try{await setupBot(env,new URL(req.url).origin);botConfigured=true}catch(e){botSetupError=String(e.message||e).slice(0,180);console.error('bot setup failed',e)}}
   if(limited(u.id))return J({error:'rate_limited'},429);
+  if(u.id!==ADMIN_ID){const missing=await channelGate(env,u.id);if(missing.length)return J({error:'subscription_required',message:'Подпишитесь на обязательные каналы и повторите вход через бота.',channels:missing.map(c=>({title:c.title,url:c.url}))},403);}
   const wm=new URL(req.url).pathname.match(/^\/ws\/room\/([A-Z0-9]{4,8})$/);
   if(wm){if(req.headers.get('Upgrade')!=='websocket')return J({error:'expected_websocket'},426);if(origin&&!allowed)return J({error:'forbidden_origin'},403);
    const stub=env.ROOM.get(env.ROOM.idFromName(wm[1])),h2=new Headers(req.headers);h2.set('X-Name',u.name.slice(0,32));h2.set('X-User-ID',String(u.id));return stub.fetch(new Request(req,{headers:h2}))}
