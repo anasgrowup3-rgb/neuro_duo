@@ -82,7 +82,14 @@ async function handleBotUpdate(req,env){
   if(cmd==='/channels'){
    const parts=raw.split(/\s+/),action=(parts[1]||'').toLowerCase();
    await env.DB.prepare('CREATE TABLE IF NOT EXISTS required_channels(id INTEGER PRIMARY KEY AUTOINCREMENT,chat_id TEXT NOT NULL UNIQUE,title TEXT NOT NULL,url TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,created INTEGER NOT NULL)').run();
-   if(action==='add'&&parts[2]){
+   if(action==='addlink'&&/^https:\/\/t\.me\/(?:\+|joinchat\/)[A-Za-z0-9_-]+$/.test(parts[2]||'')){
+     const invite=parts[2];
+     await env.DB.prepare('CREATE TABLE IF NOT EXISTS pending_channel_link(id INTEGER PRIMARY KEY CHECK(id=1),url TEXT NOT NULL,created INTEGER NOT NULL)').run();
+     await env.DB.prepare('INSERT INTO pending_channel_link(id,url,created) VALUES(1,?1,?2) ON CONFLICT(id) DO UPDATE SET url=?1,created=?2').bind(invite,Date.now()).run();
+     await sendBot(env,chatId,'Ссылка принята. Добавь @neuro_duobot администратором в этот закрытый канал и опубликуй там любое сообщение. Я автоматически получу ID и добавлю канал в обязательную подписку.');
+     return new Response('ok');
+    }
+    if(action==='add'&&parts[2]){
     const target=parts[2],url=parts[3]||(/^@/.test(target)?'https://t.me/'+target.slice(1):'');
     try{const c=await botCall(env,'getChat',{chat_id:target});const link=url|| (c.username?'https://t.me/'+c.username:'');if(!link)throw new Error('Для закрытого канала укажи ссылку-приглашение третьим аргументом.');
      await env.DB.prepare('INSERT INTO required_channels(chat_id,title,url,enabled,created) VALUES(?1,?2,?3,1,?4) ON CONFLICT(chat_id) DO UPDATE SET title=?2,url=?3,enabled=1').bind(String(c.id),c.title||c.username||target,link,Date.now()).run();
